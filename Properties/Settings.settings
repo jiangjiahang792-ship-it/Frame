@@ -29,5 +29,8 @@
     <Setting Name="LogFatalEnabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="ImageCanvasBackColorArgb" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">-1118478</Value>
+    </Setting>
   </Settings>
 </SettingsFile>

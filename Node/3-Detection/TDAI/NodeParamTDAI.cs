@@ -314,5 +314,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         米岸端子模型,
         /// <summary>宏晟端子12类目标检测模型，类别编号与RL_12类线芯模型一致。</summary>
         宏晟端子12类模型,
+        /// <summary>半导体晶圆单类旋转框检测模型，输入尺寸为1024，类别0为black_square。</summary>
+        半导体晶圆检测模型,
     }
 }

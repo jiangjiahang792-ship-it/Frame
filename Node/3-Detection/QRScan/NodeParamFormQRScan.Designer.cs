@@ -1,400 +1,258 @@
-﻿namespace TDJS_Vision.Node._3_Detection.QRScan
+namespace TDJS_Vision.Node._3_Detection.QRScan
 {
     partial class NodeParamFormQRScan
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
+        /// <summary>设计器组件容器。</summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        /// <summary>释放窗体及识别资源。</summary>
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
-            {
-                ReleaseImageResources();
-                components?.Dispose();
-            }
+            if (disposing) { ReleaseImageResources(); components?.Dispose(); }
             base.Dispose(disposing);
         }
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
+        /// <summary>初始化窗体控件。</summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(NodeParamFormQRScan));
-            this.panel1 = new System.Windows.Forms.Panel();
-            this.panel2 = new System.Windows.Forms.Panel();
-            this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
-            this.label1 = new System.Windows.Forms.Label();
-            this.textBox3 = new System.Windows.Forms.TextBox();
-            this.label4 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.textBox2 = new System.Windows.Forms.TextBox();
-            this.checkBox1 = new System.Windows.Forms.CheckBox();
-            this.textBoxBlurSize = new System.Windows.Forms.TextBox();
-            this.label3 = new System.Windows.Forms.Label();
-            this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
-            this.button3 = new System.Windows.Forms.Button();
+            this.panelSettings = new System.Windows.Forms.Panel();
+            this.groupBoxRecognition = new System.Windows.Forms.GroupBox();
+            this.numericUpDownTimeout = new System.Windows.Forms.NumericUpDown();
+            this.labelTimeout = new System.Windows.Forms.Label();
+            this.comboBoxCodeType = new System.Windows.Forms.ComboBox();
+            this.labelCodeType = new System.Windows.Forms.Label();
+            this.groupBoxRegion = new System.Windows.Forms.GroupBox();
+            this.buttonConfirmRoi = new System.Windows.Forms.Button();
+            this.buttonDrawRoi = new System.Windows.Forms.Button();
+            this.nodeSubscriptionPositionCorrection = new TDJS_Vision.Node.NodeSubscription();
+            this.checkBoxUsePositionCorrection = new System.Windows.Forms.CheckBox();
+            this.checkBoxEnableDetectionRegion = new System.Windows.Forms.CheckBox();
+            this.groupBoxInput = new System.Windows.Forms.GroupBox();
             this.nodeSubscription1 = new TDJS_Vision.Node.NodeSubscription();
-            this.checkBoxMoreParams = new System.Windows.Forms.CheckBox();
-            this.buttonRun = new System.Windows.Forms.Button();
+            this.panelCommands = new System.Windows.Forms.Panel();
             this.buttonSave = new System.Windows.Forms.Button();
-            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
-            this.groupBox1 = new System.Windows.Forms.GroupBox();
-            this.pictureBoxCanny = new System.Windows.Forms.PictureBox();
-            this.groupBox2 = new System.Windows.Forms.GroupBox();
-            this.imageROIEditControl1 = new TDJS_Vision.Forms.ShapeDraw.ImageROIEditControl();
-            this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
-            this.panel1.SuspendLayout();
-            this.panel2.SuspendLayout();
-            this.tableLayoutPanel2.SuspendLayout();
-            this.tableLayoutPanel3.SuspendLayout();
-            this.tableLayoutPanel1.SuspendLayout();
-            this.groupBox1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBoxCanny)).BeginInit();
-            this.groupBox2.SuspendLayout();
+            this.buttonRun = new System.Windows.Forms.Button();
+            this.buttonRefresh = new System.Windows.Forms.Button();
+            this.showImageControl1 = new TDJS_Vision.Forms.DispShowImage.ShowImageControl();
+            this.panelSettings.SuspendLayout();
+            this.groupBoxRecognition.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownTimeout)).BeginInit();
+            this.groupBoxRegion.SuspendLayout();
+            this.groupBoxInput.SuspendLayout();
+            this.panelCommands.SuspendLayout();
             this.SuspendLayout();
-            // 
-            // panel1
-            // 
-            this.panel1.Controls.Add(this.panel2);
-            this.panel1.Controls.Add(this.tableLayoutPanel1);
-            this.panel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel1.Location = new System.Drawing.Point(2, 32);
-            this.panel1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(916, 563);
-            this.panel1.TabIndex = 4;
-            // 
-            // panel2
-            // 
-            this.panel2.Controls.Add(this.tableLayoutPanel2);
-            this.panel2.Controls.Add(this.tableLayoutPanel3);
-            this.panel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel2.Location = new System.Drawing.Point(0, 371);
-            this.panel2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(916, 192);
-            this.panel2.TabIndex = 4;
-            // 
-            // tableLayoutPanel2
-            // 
-            this.tableLayoutPanel2.ColumnCount = 2;
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel2.Controls.Add(this.label1, 0, 0);
-            this.tableLayoutPanel2.Controls.Add(this.textBox3, 1, 3);
-            this.tableLayoutPanel2.Controls.Add(this.label4, 0, 3);
-            this.tableLayoutPanel2.Controls.Add(this.label2, 0, 1);
-            this.tableLayoutPanel2.Controls.Add(this.textBox2, 1, 1);
-            this.tableLayoutPanel2.Controls.Add(this.checkBox1, 1, 2);
-            this.tableLayoutPanel2.Controls.Add(this.textBoxBlurSize, 1, 0);
-            this.tableLayoutPanel2.Controls.Add(this.label3, 0, 2);
-            this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel2.Location = new System.Drawing.Point(0, 0);
-            this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.tableLayoutPanel2.Name = "tableLayoutPanel2";
-            this.tableLayoutPanel2.RowCount = 4;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(450, 192);
-            this.tableLayoutPanel2.TabIndex = 3;
-            this.tableLayoutPanel2.Visible = false;
-            // 
-            // label1
-            // 
-            this.label1.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(79, 16);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(67, 15);
-            this.label1.TabIndex = 0;
-            this.label1.Text = "高斯模糊";
-            // 
-            // textBox3
-            // 
-            this.textBox3.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.textBox3.Location = new System.Drawing.Point(287, 155);
-            this.textBox3.Name = "textBox3";
-            this.textBox3.Size = new System.Drawing.Size(100, 25);
-            this.textBox3.TabIndex = 6;
-            this.textBox3.Text = "16";
-            this.textBox3.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-            // 
-            // label4
-            // 
-            this.label4.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(11, 160);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(202, 15);
-            this.label4.TabIndex = 7;
-            this.label4.Text = "计算直方图的局部区域的大小";
-            // 
-            // label2
-            // 
-            this.label2.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(49, 64);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(127, 15);
-            this.label2.TabIndex = 4;
-            this.label2.Text = "对比度限制的阈值";
-            // 
-            // textBox2
-            // 
-            this.textBox2.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.textBox2.Location = new System.Drawing.Point(287, 59);
-            this.textBox2.Name = "textBox2";
-            this.textBox2.Size = new System.Drawing.Size(100, 25);
-            this.textBox2.TabIndex = 5;
-            this.textBox2.Text = "1";
-            this.textBox2.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-            // 
-            // checkBox1
-            // 
-            this.checkBox1.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.checkBox1.AutoSize = true;
-            this.checkBox1.Checked = true;
-            this.checkBox1.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBox1.Location = new System.Drawing.Point(308, 110);
-            this.checkBox1.Name = "checkBox1";
-            this.checkBox1.Size = new System.Drawing.Size(59, 19);
-            this.checkBox1.TabIndex = 3;
-            this.checkBox1.Text = "使用";
-            this.checkBox1.UseVisualStyleBackColor = true;
-            // 
-            // textBoxBlurSize
-            // 
-            this.textBoxBlurSize.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.textBoxBlurSize.Location = new System.Drawing.Point(293, 11);
-            this.textBoxBlurSize.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxBlurSize.Name = "textBoxBlurSize";
-            this.textBoxBlurSize.Size = new System.Drawing.Size(89, 25);
-            this.textBoxBlurSize.TabIndex = 1;
-            this.textBoxBlurSize.Text = "11";
-            this.textBoxBlurSize.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-            // 
-            // label3
-            // 
-            this.label3.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(34, 112);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(157, 15);
-            this.label3.TabIndex = 2;
-            this.label3.Text = "是否使用直方图均衡化";
-            // 
-            // tableLayoutPanel3
-            // 
-            this.tableLayoutPanel3.ColumnCount = 2;
-            this.tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 49.99999F));
-            this.tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel3.Controls.Add(this.button3, 1, 1);
-            this.tableLayoutPanel3.Controls.Add(this.nodeSubscription1, 0, 0);
-            this.tableLayoutPanel3.Controls.Add(this.checkBoxMoreParams, 0, 1);
-            this.tableLayoutPanel3.Controls.Add(this.buttonRun, 0, 2);
-            this.tableLayoutPanel3.Controls.Add(this.buttonSave, 1, 2);
-            this.tableLayoutPanel3.Dock = System.Windows.Forms.DockStyle.Right;
-            this.tableLayoutPanel3.Location = new System.Drawing.Point(450, 0);
-            this.tableLayoutPanel3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.tableLayoutPanel3.Name = "tableLayoutPanel3";
-            this.tableLayoutPanel3.RowCount = 3;
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tableLayoutPanel3.Size = new System.Drawing.Size(466, 192);
-            this.tableLayoutPanel3.TabIndex = 0;
-            // 
-            // button3
-            // 
-            this.button3.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.button3.Location = new System.Drawing.Point(297, 79);
-            this.button3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(104, 33);
-            this.button3.TabIndex = 4;
-            this.button3.Text = "刷新图像";
-            this.button3.UseVisualStyleBackColor = true;
-            this.button3.Click += new System.EventHandler(this.button3_Click);
-            // 
+            // panelSettings
+            this.panelSettings.Controls.Add(this.groupBoxRecognition);
+            this.panelSettings.Controls.Add(this.groupBoxRegion);
+            this.panelSettings.Controls.Add(this.groupBoxInput);
+            this.panelSettings.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            this.panelSettings.Location = new System.Drawing.Point(2, 32);
+            this.panelSettings.Name = "panelSettings";
+            this.panelSettings.Padding = new System.Windows.Forms.Padding(12);
+            this.panelSettings.Size = new System.Drawing.Size(310, 616);
+            this.panelSettings.TabIndex = 0;
+            // groupBoxRecognition
+            this.groupBoxRecognition.Controls.Add(this.numericUpDownTimeout);
+            this.groupBoxRecognition.Controls.Add(this.labelTimeout);
+            this.groupBoxRecognition.Controls.Add(this.comboBoxCodeType);
+            this.groupBoxRecognition.Controls.Add(this.labelCodeType);
+            this.groupBoxRecognition.Location = new System.Drawing.Point(12, 366);
+            this.groupBoxRecognition.Name = "groupBoxRecognition";
+            this.groupBoxRecognition.Size = new System.Drawing.Size(286, 116);
+            this.groupBoxRecognition.TabIndex = 2;
+            this.groupBoxRecognition.TabStop = false;
+            this.groupBoxRecognition.Text = "识别设置";
+            // numericUpDownTimeout
+            this.numericUpDownTimeout.Location = new System.Drawing.Point(104, 72);
+            this.numericUpDownTimeout.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
+            this.numericUpDownTimeout.Minimum = new decimal(new int[] { 100, 0, 0, 0 });
+            this.numericUpDownTimeout.Name = "numericUpDownTimeout";
+            this.numericUpDownTimeout.Size = new System.Drawing.Size(160, 25);
+            this.numericUpDownTimeout.TabIndex = 3;
+            this.numericUpDownTimeout.Value = new decimal(new int[] { 1000, 0, 0, 0 });
+            // labelTimeout
+            this.labelTimeout.AutoSize = true;
+            this.labelTimeout.Location = new System.Drawing.Point(16, 76);
+            this.labelTimeout.Name = "labelTimeout";
+            this.labelTimeout.Size = new System.Drawing.Size(82, 15);
+            this.labelTimeout.TabIndex = 2;
+            this.labelTimeout.Text = "超时(毫秒)";
+            // comboBoxCodeType
+            this.comboBoxCodeType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBoxCodeType.FormattingEnabled = true;
+            this.comboBoxCodeType.Location = new System.Drawing.Point(104, 30);
+            this.comboBoxCodeType.Name = "comboBoxCodeType";
+            this.comboBoxCodeType.Size = new System.Drawing.Size(160, 23);
+            this.comboBoxCodeType.TabIndex = 1;
+            // labelCodeType
+            this.labelCodeType.AutoSize = true;
+            this.labelCodeType.Location = new System.Drawing.Point(16, 34);
+            this.labelCodeType.Name = "labelCodeType";
+            this.labelCodeType.Size = new System.Drawing.Size(67, 15);
+            this.labelCodeType.TabIndex = 0;
+            this.labelCodeType.Text = "条码类型";
+            // groupBoxRegion
+            this.groupBoxRegion.Controls.Add(this.buttonConfirmRoi);
+            this.groupBoxRegion.Controls.Add(this.buttonDrawRoi);
+            this.groupBoxRegion.Controls.Add(this.nodeSubscriptionPositionCorrection);
+            this.groupBoxRegion.Controls.Add(this.checkBoxUsePositionCorrection);
+            this.groupBoxRegion.Controls.Add(this.checkBoxEnableDetectionRegion);
+            this.groupBoxRegion.Location = new System.Drawing.Point(12, 108);
+            this.groupBoxRegion.Name = "groupBoxRegion";
+            this.groupBoxRegion.Size = new System.Drawing.Size(286, 244);
+            this.groupBoxRegion.TabIndex = 1;
+            this.groupBoxRegion.TabStop = false;
+            this.groupBoxRegion.Text = "检测区域";
+            // buttonConfirmRoi
+            this.buttonConfirmRoi.Location = new System.Drawing.Point(150, 196);
+            this.buttonConfirmRoi.Name = "buttonConfirmRoi";
+            this.buttonConfirmRoi.Size = new System.Drawing.Size(114, 34);
+            this.buttonConfirmRoi.TabIndex = 4;
+            this.buttonConfirmRoi.Text = "确认区域";
+            this.buttonConfirmRoi.UseVisualStyleBackColor = true;
+            this.buttonConfirmRoi.Click += new System.EventHandler(this.buttonConfirmRoi_Click);
+            // buttonDrawRoi
+            this.buttonDrawRoi.Location = new System.Drawing.Point(18, 196);
+            this.buttonDrawRoi.Name = "buttonDrawRoi";
+            this.buttonDrawRoi.Size = new System.Drawing.Size(114, 34);
+            this.buttonDrawRoi.TabIndex = 3;
+            this.buttonDrawRoi.Text = "绘制旋转区域";
+            this.buttonDrawRoi.UseVisualStyleBackColor = true;
+            this.buttonDrawRoi.Click += new System.EventHandler(this.buttonDrawRoi_Click);
+            // nodeSubscriptionPositionCorrection
+            this.nodeSubscriptionPositionCorrection.Enabled = false;
+            this.nodeSubscriptionPositionCorrection.Location = new System.Drawing.Point(18, 96);
+            this.nodeSubscriptionPositionCorrection.Margin = new System.Windows.Forms.Padding(4);
+            this.nodeSubscriptionPositionCorrection.Name = "nodeSubscriptionPositionCorrection";
+            this.nodeSubscriptionPositionCorrection.Size = new System.Drawing.Size(246, 82);
+            this.nodeSubscriptionPositionCorrection.TabIndex = 2;
+            // checkBoxUsePositionCorrection
+            this.checkBoxUsePositionCorrection.AutoSize = true;
+            this.checkBoxUsePositionCorrection.Enabled = false;
+            this.checkBoxUsePositionCorrection.Location = new System.Drawing.Point(18, 62);
+            this.checkBoxUsePositionCorrection.Name = "checkBoxUsePositionCorrection";
+            this.checkBoxUsePositionCorrection.Size = new System.Drawing.Size(89, 19);
+            this.checkBoxUsePositionCorrection.TabIndex = 1;
+            this.checkBoxUsePositionCorrection.Text = "位置跟随";
+            this.checkBoxUsePositionCorrection.UseVisualStyleBackColor = true;
+            this.checkBoxUsePositionCorrection.CheckedChanged += new System.EventHandler(this.checkBoxUsePositionCorrection_CheckedChanged);
+            // checkBoxEnableDetectionRegion
+            this.checkBoxEnableDetectionRegion.AutoSize = true;
+            this.checkBoxEnableDetectionRegion.Location = new System.Drawing.Point(18, 28);
+            this.checkBoxEnableDetectionRegion.Name = "checkBoxEnableDetectionRegion";
+            this.checkBoxEnableDetectionRegion.Size = new System.Drawing.Size(89, 19);
+            this.checkBoxEnableDetectionRegion.TabIndex = 0;
+            this.checkBoxEnableDetectionRegion.Text = "启用区域";
+            this.checkBoxEnableDetectionRegion.UseVisualStyleBackColor = true;
+            this.checkBoxEnableDetectionRegion.CheckedChanged += new System.EventHandler(this.checkBoxEnableDetectionRegion_CheckedChanged);
+            // groupBoxInput
+            this.groupBoxInput.Controls.Add(this.nodeSubscription1);
+            this.groupBoxInput.Location = new System.Drawing.Point(12, 12);
+            this.groupBoxInput.Name = "groupBoxInput";
+            this.groupBoxInput.Size = new System.Drawing.Size(286, 82);
+            this.groupBoxInput.TabIndex = 0;
+            this.groupBoxInput.TabStop = false;
+            this.groupBoxInput.Text = "输入图像";
             // nodeSubscription1
-            // 
-            this.nodeSubscription1.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.tableLayoutPanel3.SetColumnSpan(this.nodeSubscription1, 2);
-            this.nodeSubscription1.Location = new System.Drawing.Point(30, 7);
-            this.nodeSubscription1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.nodeSubscription1.MinimumSize = new System.Drawing.Size(231, 50);
+            this.nodeSubscription1.Location = new System.Drawing.Point(16, 28);
+            this.nodeSubscription1.Margin = new System.Windows.Forms.Padding(4);
             this.nodeSubscription1.Name = "nodeSubscription1";
-            this.nodeSubscription1.Size = new System.Drawing.Size(405, 50);
-            this.nodeSubscription1.TabIndex = 3;
-            // 
-            // checkBoxMoreParams
-            // 
-            this.checkBoxMoreParams.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.checkBoxMoreParams.AutoSize = true;
-            this.checkBoxMoreParams.Location = new System.Drawing.Point(71, 86);
-            this.checkBoxMoreParams.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.checkBoxMoreParams.Name = "checkBoxMoreParams";
-            this.checkBoxMoreParams.Size = new System.Drawing.Size(89, 19);
-            this.checkBoxMoreParams.TabIndex = 5;
-            this.checkBoxMoreParams.Text = "更多参数";
-            this.checkBoxMoreParams.UseVisualStyleBackColor = true;
-            this.checkBoxMoreParams.CheckedChanged += new System.EventHandler(this.checkBoxMoreParams_CheckedChanged);
-            // 
-            // buttonRun
-            // 
-            this.buttonRun.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.buttonRun.Location = new System.Drawing.Point(85, 143);
-            this.buttonRun.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.buttonRun.Name = "buttonRun";
-            this.buttonRun.Size = new System.Drawing.Size(62, 33);
-            this.buttonRun.TabIndex = 1;
-            this.buttonRun.Text = "执行";
-            this.buttonRun.UseVisualStyleBackColor = true;
-            this.buttonRun.Click += new System.EventHandler(this.buttonRun_Click);
-            // 
+            this.nodeSubscription1.Size = new System.Drawing.Size(248, 38);
+            this.nodeSubscription1.TabIndex = 0;
+            // panelCommands
+            this.panelCommands.Controls.Add(this.buttonSave);
+            this.panelCommands.Controls.Add(this.buttonRun);
+            this.panelCommands.Controls.Add(this.buttonRefresh);
+            this.panelCommands.Location = new System.Drawing.Point(312, 588);
+            this.panelCommands.Name = "panelCommands";
+            this.panelCommands.Size = new System.Drawing.Size(666, 60);
+            this.panelCommands.TabIndex = 2;
+            this.panelCommands.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             // buttonSave
-            // 
-            this.buttonSave.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.buttonSave.Location = new System.Drawing.Point(318, 143);
-            this.buttonSave.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonSave.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right;
+            this.buttonSave.Location = new System.Drawing.Point(540, 12);
             this.buttonSave.Name = "buttonSave";
-            this.buttonSave.Size = new System.Drawing.Size(62, 33);
-            this.buttonSave.TabIndex = 1;
+            this.buttonSave.Size = new System.Drawing.Size(108, 36);
+            this.buttonSave.TabIndex = 2;
             this.buttonSave.Text = "保存";
             this.buttonSave.UseVisualStyleBackColor = true;
             this.buttonSave.Click += new System.EventHandler(this.buttonSave_Click);
-            // 
-            // tableLayoutPanel1
-            // 
-            this.tableLayoutPanel1.ColumnCount = 2;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 18F));
-            this.tableLayoutPanel1.Controls.Add(this.groupBox1, 1, 0);
-            this.tableLayoutPanel1.Controls.Add(this.groupBox2, 0, 0);
-            this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
-            this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 1;
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(916, 371);
-            this.tableLayoutPanel1.TabIndex = 3;
-            // 
-            // groupBox1
-            // 
-            this.groupBox1.Controls.Add(this.pictureBoxCanny);
-            this.groupBox1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox1.Location = new System.Drawing.Point(461, 2);
-            this.groupBox1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBox1.Size = new System.Drawing.Size(452, 367);
-            this.groupBox1.TabIndex = 3;
-            this.groupBox1.TabStop = false;
-            this.groupBox1.Text = "边缘检测图像";
-            // 
-            // pictureBoxCanny
-            // 
-            this.pictureBoxCanny.BackColor = System.Drawing.SystemColors.ControlText;
-            this.pictureBoxCanny.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pictureBoxCanny.Location = new System.Drawing.Point(3, 20);
-            this.pictureBoxCanny.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.pictureBoxCanny.Name = "pictureBoxCanny";
-            this.pictureBoxCanny.Size = new System.Drawing.Size(446, 345);
-            this.pictureBoxCanny.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.pictureBoxCanny.TabIndex = 2;
-            this.pictureBoxCanny.TabStop = false;
-            // 
-            // groupBox2
-            // 
-            this.groupBox2.Controls.Add(this.imageROIEditControl1);
-            this.groupBox2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox2.Location = new System.Drawing.Point(3, 2);
-            this.groupBox2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.groupBox2.Size = new System.Drawing.Size(452, 367);
-            this.groupBox2.TabIndex = 3;
-            this.groupBox2.TabStop = false;
-            this.groupBox2.Text = "原图(右键绘制ROI)";
-            // 
-            // imageROIEditControl1
-            // 
-            this.imageROIEditControl1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.imageROIEditControl1.Location = new System.Drawing.Point(3, 20);
-            this.imageROIEditControl1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.imageROIEditControl1.Name = "imageROIEditControl1";
-            this.imageROIEditControl1.Size = new System.Drawing.Size(446, 345);
-            this.imageROIEditControl1.TabIndex = 4;
-            // 
-            // toolTip1
-            // 
-            this.toolTip1.AutoPopDelay = 5000;
-            this.toolTip1.InitialDelay = 200;
-            this.toolTip1.ReshowDelay = 100;
-            // 
+            // buttonRun
+            this.buttonRun.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right;
+            this.buttonRun.Location = new System.Drawing.Point(414, 12);
+            this.buttonRun.Name = "buttonRun";
+            this.buttonRun.Size = new System.Drawing.Size(108, 36);
+            this.buttonRun.TabIndex = 1;
+            this.buttonRun.Text = "识别";
+            this.buttonRun.UseVisualStyleBackColor = true;
+            this.buttonRun.Click += new System.EventHandler(this.buttonRun_Click);
+            // buttonRefresh
+            this.buttonRefresh.Location = new System.Drawing.Point(18, 12);
+            this.buttonRefresh.Name = "buttonRefresh";
+            this.buttonRefresh.Size = new System.Drawing.Size(108, 36);
+            this.buttonRefresh.TabIndex = 0;
+            this.buttonRefresh.Text = "刷新图像";
+            this.buttonRefresh.UseVisualStyleBackColor = true;
+            this.buttonRefresh.Click += new System.EventHandler(this.buttonRefresh_Click);
+            // showImageControl1
+            this.showImageControl1.BackColor = System.Drawing.Color.Black;
+            this.showImageControl1.BackgroundColorCustom = System.Drawing.Color.Black;
+            this.showImageControl1.BackgroundImageCustom = null;
+            this.showImageControl1.BackgroundLayoutMode = TDJS_Vision.Forms.DispShowImage.ShowImageControl.BackgroundImageLayoutMode.Fill;
+            this.showImageControl1.BackgroundTransparency = 1F;
+            this.showImageControl1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.showImageControl1.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            this.showImageControl1.Location = new System.Drawing.Point(312, 32);
+            this.showImageControl1.Name = "showImageControl1";
+            this.showImageControl1.RoiColor = System.Drawing.Color.Lime;
+            this.showImageControl1.ShowCheckerBackground = false;
+            this.showImageControl1.ShowPixelInfo = false;
+            this.showImageControl1.Size = new System.Drawing.Size(666, 556);
+            this.showImageControl1.StaticShapeColor = System.Drawing.Color.Red;
+            this.showImageControl1.TabIndex = 1;
             // NodeParamFormQRScan
-            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(920, 597);
-            this.Controls.Add(this.panel1);
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.ClientSize = new System.Drawing.Size(980, 650);
+            this.Controls.Add(this.showImageControl1);
+            this.Controls.Add(this.panelCommands);
+            this.Controls.Add(this.panelSettings);
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
             this.Name = "NodeParamFormQRScan";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "二维码识别";
-            this.Controls.SetChildIndex(this.panel1, 0);
-            this.panel1.ResumeLayout(false);
-            this.panel2.ResumeLayout(false);
-            this.tableLayoutPanel2.ResumeLayout(false);
-            this.tableLayoutPanel2.PerformLayout();
-            this.tableLayoutPanel3.ResumeLayout(false);
-            this.tableLayoutPanel3.PerformLayout();
-            this.tableLayoutPanel1.ResumeLayout(false);
-            this.groupBox1.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBoxCanny)).EndInit();
-            this.groupBox2.ResumeLayout(false);
+            this.Text = "条码识别";
+            this.panelSettings.ResumeLayout(false);
+            this.groupBoxRecognition.ResumeLayout(false);
+            this.groupBoxRecognition.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numericUpDownTimeout)).EndInit();
+            this.groupBoxRegion.ResumeLayout(false);
+            this.groupBoxRegion.PerformLayout();
+            this.groupBoxInput.ResumeLayout(false);
+            this.panelCommands.ResumeLayout(false);
             this.ResumeLayout(false);
-
         }
 
         #endregion
-        private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel3;
-        private System.Windows.Forms.Button button3;
-        private NodeSubscription nodeSubscription1;
-        private System.Windows.Forms.CheckBox checkBoxMoreParams;
-        private System.Windows.Forms.Button buttonSave;
+
+        private System.Windows.Forms.Panel panelSettings;
+        private System.Windows.Forms.GroupBox groupBoxInput;
+        private TDJS_Vision.Node.NodeSubscription nodeSubscription1;
+        private System.Windows.Forms.GroupBox groupBoxRegion;
+        private System.Windows.Forms.CheckBox checkBoxEnableDetectionRegion;
+        private System.Windows.Forms.CheckBox checkBoxUsePositionCorrection;
+        private TDJS_Vision.Node.NodeSubscription nodeSubscriptionPositionCorrection;
+        private System.Windows.Forms.Button buttonDrawRoi;
+        private System.Windows.Forms.Button buttonConfirmRoi;
+        private System.Windows.Forms.GroupBox groupBoxRecognition;
+        private System.Windows.Forms.Label labelCodeType;
+        private System.Windows.Forms.ComboBox comboBoxCodeType;
+        private System.Windows.Forms.Label labelTimeout;
+        private System.Windows.Forms.NumericUpDown numericUpDownTimeout;
+        private TDJS_Vision.Forms.DispShowImage.ShowImageControl showImageControl1;
+        private System.Windows.Forms.Panel panelCommands;
+        private System.Windows.Forms.Button buttonRefresh;
         private System.Windows.Forms.Button buttonRun;
-        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.TextBox textBoxBlurSize;
-        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
-        private System.Windows.Forms.GroupBox groupBox1;
-        private System.Windows.Forms.PictureBox pictureBoxCanny;
-        private System.Windows.Forms.GroupBox groupBox2;
-        private Forms.ShapeDraw.ImageROIEditControl imageROIEditControl1;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.CheckBox checkBox1;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.TextBox textBox2;
-        private System.Windows.Forms.TextBox textBox3;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Panel panel2;
-        private System.Windows.Forms.ToolTip toolTip1;
+        private System.Windows.Forms.Button buttonSave;
     }
 }

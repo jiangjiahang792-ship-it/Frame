@@ -1,0 +1,16 @@
+{
+  "ModelName": "半导体晶圆检测模型",
+  "ModelSize": 1024,
+  "ScoreThreshold": 0.5,
+  "ScoreNMS": 0.5,
+  "ModelInfo": {
+    "ModelType": "OBB",
+    "DeviceType": "GPU",
+    "IsEncrypted": true,
+    "ModelPath": "Model\\半导体晶圆检测模型\\model.onnx.encrypted",
+    "KeyPointNum": 0
+  },
+  "ClassNames": [
+    "black_square"
+  ]
+}

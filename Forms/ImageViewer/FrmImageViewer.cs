@@ -76,6 +76,20 @@ namespace TDJS_Vision.Forms.ImageViewer
             InitWindows();
             CanvasSet.WindowNumChangeEvent += WindowNumChangeEvent;
             CanvasSet.SaveDockPanelEvent += SaveDockPanelEventHandler;
+            CanvasSet.CanvasBackColorChanged += CanvasBackColorChangedEventHandler;
+        }
+
+        /// <summary>
+        /// 接收画布设置窗口选择的颜色，并立即刷新所有图像窗口中的显示控件背景。
+        /// </summary>
+        /// <param name="color">用户确认的画布背景颜色。</param>
+        private void CanvasBackColorChangedEventHandler(Color color)
+        {
+            foreach (FrmSingleImage imageWindow in _frmSingleImages.ToArray())
+            {
+                if (imageWindow != null && !imageWindow.IsDisposed)
+                    imageWindow.ApplyCanvasBackColor(color);
+            }
         }
 
         /// <summary>等待图像管理器挂入主界面后，再创建和恢复浮动窗口。</summary>

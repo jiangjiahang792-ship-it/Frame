@@ -348,6 +348,8 @@
   "ImageViewer.ImageSaveFailed": "图像保存失败！",
   "ImageViewer.CanvasLayoutTitle": "图像显示窗口布局",
   "ImageViewer.CanvasName": "画布{0}",
+  "ImageViewer.CanvasColor": "画布颜色",
+  "ImageViewer.SelectCanvasColor": "选择颜色",
   "ImageViewer.OneClickLearning": "一键学习",
   "ImageViewer.ManualParam": "手动调参",
   "ImageViewer.ProcessNotFound": "未找到当前图像窗口对应的工位！",

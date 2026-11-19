@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Threading;
 using System.Threading.Tasks;
 using TDJS_Vision.Node._3_Detection.TDAI;
+using QRCodeRecognitionDemo.Models;
+using System.Linq;
 
 namespace TDJS_Vision.Node._3_Detection.QRScan
 {
@@ -47,38 +49,51 @@ namespace TDJS_Vision.Node._3_Detection.QRScan
                         SetStatus(NodeStatus.Unexecuted, "*");
                         base.CheckTokenCancel(token);
 
-                        var time = 0;
-                        var res = ((NodeResultQRScan)Result);
-                        var codes = await form.QRCodeDetect(false);
-
-                        if (codes == null || codes.Length == 0)
+                        NodeResultQRScan res = (NodeResultQRScan)Result;
+                        using (BarcodeRecognitionResult recognitionResult = await form.RecognizeAsync(false))
                         {
-                            codes = new string[] { "null          " }; //识别不到二维码默认赋“null”值
-                        }
-                        bool isOk = codes[0] != "null          ";
+                            base.CheckTokenCancel(token);
+                            string[] codes = recognitionResult.Items
+                                .Select(item => item.Content)
+                                .Where(content => !string.IsNullOrWhiteSpace(content))
+                                .ToArray();
+                            if (codes.Length == 0)
+                            {
+                                // 保留旧节点的空值协议，避免既有通信和存图方案发生行为变化。
+                                codes = new[] { "null          " };
+                            }
 
-                        //输出结果
-                        res.Codes = codes;
-                        res.FirstCode = codes[0];
-                        res.Result.Clear();
-                        // 检查 codes 数组中是否有 null 元素
-                        if (codes[0] == "null          ")
-                        {
+                            bool isOk = codes[0] != "null          ";
+                            res.Codes = codes;
+                            res.FirstCode = codes[0];
                             res.Result.Clear();
-                            res.Result.Texts.Add(new ColorText("条形码/二维码识别结果：[空]", Color.Red));
+                            if (!isOk)
+                            {
+                                res.Result.Texts.Add(new ColorText("条码识别结果：[空]", Color.Red));
+                            }
+                            else
+                            {
+                                for (int index = 0; index < recognitionResult.Items.Count; index++)
+                                {
+                                    var item = recognitionResult.Items[index];
+                                    res.Result.Texts.Add(new ColorText(
+                                        $"条码识别结果{index + 1}（{item.CodeType}）：\n{item.Content}",
+                                        Color.Green));
+                                }
+                            }
+
+                            res.Result.IsAllOk = isOk;
+                            int time = SetRunResult(startTime, NodeStatus.Successful);
+                            res.RunTime = time;
+                            Result = res;
+                            if (showLog)
+                            {
+                                LogHelper.AddLog(MsgLevel.Info,
+                                    $"节点({ID}.{NodeName})运行成功！({time} ms，条码数据为：“{codes[0]}”)", true);
+                            }
+
+                            return new NodeReturn(NodeRunFlag.ContinueRun);
                         }
-                        else
-                        {
-                            for (int i = 0; i < codes.Length; i++)
-                                res.Result.Texts.Add(new ColorText($"条形码/二维码识别结果{i + 1}：\n{codes[i]}", Color.Green));
-                        }
-                        res.Result.IsAllOk = isOk;
-                        time = SetRunResult(startTime, NodeStatus.Successful);
-                        res.RunTime = time;
-                        Result = res;
-                        if (showLog)
-                            LogHelper.AddLog(MsgLevel.Info, $"节点({ID}.{NodeName})运行成功！({time} ms，二维码数据为:“{codes[0]}”", true);
-                        return new NodeReturn(NodeRunFlag.ContinueRun);
                     }
                     catch (OperationCanceledException)
                     {

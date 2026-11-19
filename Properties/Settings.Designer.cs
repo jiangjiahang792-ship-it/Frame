@@ -131,5 +131,20 @@ namespace TDJS_Vision.Properties {
             }
         }
 
+        /// <summary>
+        /// 图像画布背景颜色的 ARGB 值，使用用户级配置保证客户端重启后仍然生效。
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("-1118478")]
+        public int ImageCanvasBackColorArgb {
+            get {
+                return ((int)(this["ImageCanvasBackColorArgb"]));
+            }
+            set {
+                this["ImageCanvasBackColorArgb"] = value;
+            }
+        }
+
     }
 }

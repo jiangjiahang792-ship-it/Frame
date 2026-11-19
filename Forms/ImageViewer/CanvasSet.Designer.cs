@@ -30,6 +30,10 @@ namespace TDJS_Vision.Forms.ImageViewer
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(CanvasSet));
+            this.panelCanvasColor = new System.Windows.Forms.FlowLayoutPanel();
+            this.labelCanvasColor = new System.Windows.Forms.Label();
+            this.buttonCanvasColor = new System.Windows.Forms.Button();
+            this.colorDialogCanvas = new System.Windows.Forms.ColorDialog();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
             this.radioButton1 = new System.Windows.Forms.RadioButton();
@@ -218,7 +222,50 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.tableLayoutPanel1.SuspendLayout();
             this.tableLayoutPanel16.SuspendLayout();
             this.tableLayoutPanel17.SuspendLayout();
+            this.panelCanvasColor.SuspendLayout();
             this.SuspendLayout();
+            //
+            // panelCanvasColor
+            //
+            this.panelCanvasColor.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.panelCanvasColor.AutoSize = true;
+            this.panelCanvasColor.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.panelCanvasColor.Controls.Add(this.labelCanvasColor);
+            this.panelCanvasColor.Controls.Add(this.buttonCanvasColor);
+            this.panelCanvasColor.Location = new System.Drawing.Point(13, 759);
+            this.panelCanvasColor.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.panelCanvasColor.Name = "panelCanvasColor";
+            this.panelCanvasColor.Size = new System.Drawing.Size(214, 39);
+            this.panelCanvasColor.TabIndex = 20;
+            this.panelCanvasColor.WrapContents = false;
+            //
+            // labelCanvasColor
+            //
+            this.labelCanvasColor.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.labelCanvasColor.AutoSize = true;
+            this.labelCanvasColor.Location = new System.Drawing.Point(3, 12);
+            this.labelCanvasColor.Name = "labelCanvasColor";
+            this.labelCanvasColor.Size = new System.Drawing.Size(67, 15);
+            this.labelCanvasColor.TabIndex = 0;
+            this.labelCanvasColor.Text = "画布颜色";
+            //
+            // buttonCanvasColor
+            //
+            this.buttonCanvasColor.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(238)))), ((int)(((byte)(238)))), ((int)(((byte)(242)))));
+            this.buttonCanvasColor.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonCanvasColor.Location = new System.Drawing.Point(76, 2);
+            this.buttonCanvasColor.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonCanvasColor.Name = "buttonCanvasColor";
+            this.buttonCanvasColor.Size = new System.Drawing.Size(135, 35);
+            this.buttonCanvasColor.TabIndex = 1;
+            this.buttonCanvasColor.Text = "选择颜色";
+            this.buttonCanvasColor.UseVisualStyleBackColor = false;
+            this.buttonCanvasColor.Click += new System.EventHandler(this.buttonCanvasColor_Click);
+            //
+            // colorDialogCanvas
+            //
+            this.colorDialogCanvas.AnyColor = true;
+            this.colorDialogCanvas.FullOpen = true;
             // 
             // button1
             // 
@@ -2333,6 +2380,7 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.Controls.Add(this.tableLayoutPanel1, 0, 0);
+            this.tableLayoutPanel17.Controls.Add(this.panelCanvasColor, 0, 8);
             this.tableLayoutPanel17.Controls.Add(this.button1, 1, 8);
             this.tableLayoutPanel17.Controls.Add(this.button2, 2, 8);
             this.tableLayoutPanel17.Controls.Add(this.radioButton16, 3, 7);
@@ -2431,6 +2479,8 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.tableLayoutPanel16.PerformLayout();
             this.tableLayoutPanel17.ResumeLayout(false);
             this.tableLayoutPanel17.PerformLayout();
+            this.panelCanvasColor.ResumeLayout(false);
+            this.panelCanvasColor.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -2439,6 +2489,14 @@ namespace TDJS_Vision.Forms.ImageViewer
 
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
+        /// <summary>承载画布颜色标签和颜色选择按钮的设计器容器。</summary>
+        private System.Windows.Forms.FlowLayoutPanel panelCanvasColor;
+        /// <summary>画布颜色设置标签。</summary>
+        private System.Windows.Forms.Label labelCanvasColor;
+        /// <summary>显示当前颜色并打开颜色选择器的按钮。</summary>
+        private System.Windows.Forms.Button buttonCanvasColor;
+        /// <summary>用于选择图像画布背景颜色的系统颜色对话框。</summary>
+        private System.Windows.Forms.ColorDialog colorDialogCanvas;
         private System.Windows.Forms.RadioButton radioButton1;
         private System.Windows.Forms.RadioButton radioButton2;
         private System.Windows.Forms.RadioButton radioButton5;

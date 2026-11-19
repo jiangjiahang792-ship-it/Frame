@@ -444,6 +444,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                     case "AST工位1分割模型":
                         nodeParamTDAI.ModelName = ModelName.AST工位1分割模型;
                         break;
+                    case "半导体晶圆检测模型":
+                        nodeParamTDAI.ModelName = ModelName.半导体晶圆检测模型;
+                        break;
                     default:
                         throw new Exception($"未知的模型名称：{comboBoxModelName.Text}");
                 }

@@ -348,6 +348,8 @@
   "ImageViewer.ImageSaveFailed": "画像の保存に失敗しました。",
   "ImageViewer.CanvasLayoutTitle": "画像表示ウィンドウのレイアウト",
   "ImageViewer.CanvasName": "キャンバス{0}",
+  "ImageViewer.CanvasColor": "キャンバスの色",
+  "ImageViewer.SelectCanvasColor": "色を選択",
   "ImageViewer.OneClickLearning": "ワンクリック学習",
   "ImageViewer.ManualParam": "手動調整",
   "ImageViewer.ProcessNotFound": "現在の画像ウィンドウに対応するステーションが見つかりません。",

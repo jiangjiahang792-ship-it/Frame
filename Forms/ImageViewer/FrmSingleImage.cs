@@ -53,6 +53,7 @@ namespace TDJS_Vision.Forms.ImageViewer
         public FrmSingleImage(string name)
         {
             InitializeComponent();
+            ApplyCanvasBackColor(Color.FromArgb(Properties.Settings.Default.ImageCanvasBackColorArgb));
             TDJS_Vision.UiLocalization.Attach(this);
             ShowImageStatusBar = false;
             BindLanguage();
@@ -67,6 +68,20 @@ namespace TDJS_Vision.Forms.ImageViewer
             UserPermissionContext.RoleChanged += UserPermissionContext_RoleChanged;
             ApplyManualTuningPermission();
             FormClosed += FrmSingleImage_FormClosed;
+        }
+
+        /// <summary>
+        /// 立即设置当前图像显示控件的背景颜色；同时更新控件基础背景和实际图像画布背景。
+        /// </summary>
+        /// <param name="color">要应用到 <c>showImageControl1</c> 的背景颜色。</param>
+        public void ApplyCanvasBackColor(Color color)
+        {
+            if (showImageControl1 == null || showImageControl1.IsDisposed)
+                return;
+
+            showImageControl1.BackColor = color;
+            showImageControl1.BackgroundColorCustom = color;
+            showImageControl1.Invalidate();
         }
 
         /// <summary>

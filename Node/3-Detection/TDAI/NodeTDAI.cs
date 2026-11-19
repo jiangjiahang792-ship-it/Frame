@@ -312,6 +312,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         case ModelName.多线芯模型:
                                             MultiCoreParse.Parse(obb_results, obb_results.Count, param, Process, ref res);
                                             break;
+                                        case ModelName.半导体晶圆检测模型:
+                                            SemiconductorWaferParse.Parse(obb_results, param, Process, ref res);
+                                            break;
                                         default:
                                             throw new Exception("不存在的模型名称！");
                                     }

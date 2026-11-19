@@ -348,6 +348,8 @@
   "ImageViewer.ImageSaveFailed": "Failed to save image.",
   "ImageViewer.CanvasLayoutTitle": "Image Window Layout",
   "ImageViewer.CanvasName": "Canvas {0}",
+  "ImageViewer.CanvasColor": "Canvas Color",
+  "ImageViewer.SelectCanvasColor": "Select Color",
   "ImageViewer.OneClickLearning": "One-click Learning",
   "ImageViewer.ManualParam": "Manual Tuning",
   "ImageViewer.ProcessNotFound": "No station was found for the current image window.",
