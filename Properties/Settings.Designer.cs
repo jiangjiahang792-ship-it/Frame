@@ -146,5 +146,20 @@ namespace TDJS_Vision.Properties {
             }
         }
 
+        /// <summary>
+        /// 按图像窗口名称保存的锁定缩放配置JSON，存放在当前Windows用户的可写配置目录。
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string ImageZoomLocksJson {
+            get {
+                return ((string)(this["ImageZoomLocksJson"]));
+            }
+            set {
+                this["ImageZoomLocksJson"] = value;
+            }
+        }
+
     }
 }

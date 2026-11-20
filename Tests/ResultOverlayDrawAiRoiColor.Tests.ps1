@@ -1,7 +1,8 @@
 # 编译并运行真实程序集的离线颜色回归，不加载方案设备。
 param(
     [string]$BuildDirectory = 'bin/RoiColorValidation',
-    [string]$SolutionPath = ''
+    [string]$SolutionPath = '',
+    [string]$TestArgument = ''
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -18,7 +19,8 @@ $references = @(
 if ($LASTEXITCODE -ne 0) { throw 'AI矩形颜色专项编译失败。' }
 Push-Location $validationDirectory
 try {
-    if ($SolutionPath) { & $testExecutable $SolutionPath }
+    if ($TestArgument) { & $testExecutable $TestArgument }
+    elseif ($SolutionPath) { & $testExecutable $SolutionPath }
     else { & $testExecutable }
     if ($LASTEXITCODE -ne 0) { throw 'AI矩形颜色专项失败。' }
 } finally { Pop-Location }

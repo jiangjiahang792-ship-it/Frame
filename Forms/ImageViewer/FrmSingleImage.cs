@@ -21,11 +21,14 @@ using TDJS_Vision.Node._7_ResultProcessing.ImageDraw;
 using TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw;
 using TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw2;
 using TDJS_Vision.Forms.Login;
+using Newtonsoft.Json;
 
 namespace TDJS_Vision.Forms.ImageViewer
 {
     public partial class FrmSingleImage : DockContent
     {
+        /// <summary>用户缩放配置的进程内同步锁，避免多窗口同时保存时互相覆盖。</summary>
+        private static readonly object ZoomSettingsLock = new object();
 
         public string FormName;
         private bool _isBoundToProcess;
@@ -59,6 +62,10 @@ namespace TDJS_Vision.Forms.ImageViewer
             BindLanguage();
             FormName = NormalizeWindowKey(name);
             this.Text = GetWindowDisplayName(FormName);
+            showImageControl1.LockedViewChanged += ShowImageControl1_LockedViewChanged;
+            showImageControl1.HandleCreated += ShowImageControl1_HandleCreated;
+            if (showImageControl1.IsHandleCreated)
+                RestoreZoomLock();
             NodeImageShow.ImageShowChanged += NodeImageShow_ImageShowChanged;
             NodeImageShow.ImageShowWindowNameChanged += NodeImageShow_ImageShowWindowNameChanged1;
             SolRunParamControl.ImageShowChanged += NodeImageShow_ImageShowChanged;
@@ -98,7 +105,98 @@ namespace TDJS_Vision.Forms.ImageViewer
         /// </summary>
         private void FrmSingleImage_FormClosed(object sender, FormClosedEventArgs e)
         {
+            showImageControl1.LockedViewChanged -= ShowImageControl1_LockedViewChanged;
+            showImageControl1.HandleCreated -= ShowImageControl1_HandleCreated;
             ReleaseRuntimeResources();
+        }
+
+        /// <summary>图像控件句柄就绪后恢复持久化视图，避免构造阶段的线程安全入口忽略操作。</summary>
+        private void ShowImageControl1_HandleCreated(object sender, EventArgs e)
+        {
+            RestoreZoomLock();
+        }
+
+        /// <summary>
+        /// 缩放锁定或锁定视图变化时，按窗口名称持久化，保证软件重启后可恢复。
+        /// </summary>
+        private void ShowImageControl1_LockedViewChanged(object sender, EventArgs e)
+        {
+            lock (ZoomSettingsLock)
+            {
+                Dictionary<string, ImageZoomLockSetting> settings = LoadZoomLockSettings();
+                if (showImageControl1.IsZoomLocked)
+                {
+                    showImageControl1.GetLockedView(out float scale, out float centerX, out float centerY);
+                    settings[FormName] = new ImageZoomLockSetting
+                    {
+                        Scale = scale,
+                        CenterX = centerX,
+                        CenterY = centerY
+                    };
+                }
+                else
+                {
+                    settings.Remove(FormName);
+                }
+
+                try
+                {
+                    Properties.Settings.Default.ImageZoomLocksJson = JsonConvert.SerializeObject(settings);
+                    Properties.Settings.Default.Save();
+                }
+                catch (Exception exception)
+                {
+                    LogHelper.AddLog(MsgLevel.Warn, "保存图像窗口缩放锁定失败：" + exception.Message, true);
+                }
+            }
+        }
+
+        /// <summary>按当前图像窗口名称恢复上次锁定的缩放倍率和查看中心。</summary>
+        private void RestoreZoomLock()
+        {
+            lock (ZoomSettingsLock)
+            {
+                Dictionary<string, ImageZoomLockSetting> settings = LoadZoomLockSettings();
+                if (settings.TryGetValue(FormName, out ImageZoomLockSetting setting) && setting != null)
+                    showImageControl1.RestoreLockedView(setting.Scale, setting.CenterX, setting.CenterY);
+            }
+        }
+
+        /// <summary>
+        /// 读取用户级缩放配置；旧版空配置或损坏配置安全回退为空集合。
+        /// </summary>
+        private static Dictionary<string, ImageZoomLockSetting> LoadZoomLockSettings()
+        {
+            string json = Properties.Settings.Default.ImageZoomLocksJson;
+            if (string.IsNullOrWhiteSpace(json))
+                return new Dictionary<string, ImageZoomLockSetting>(StringComparer.Ordinal);
+
+            try
+            {
+                Dictionary<string, ImageZoomLockSetting> settings =
+                    JsonConvert.DeserializeObject<Dictionary<string, ImageZoomLockSetting>>(json);
+                return settings == null
+                    ? new Dictionary<string, ImageZoomLockSetting>(StringComparer.Ordinal)
+                    : new Dictionary<string, ImageZoomLockSetting>(settings, StringComparer.Ordinal);
+            }
+            catch (JsonException exception)
+            {
+                LogHelper.AddLog(MsgLevel.Warn, "读取图像窗口缩放锁定配置失败，已恢复默认自适应：" + exception.Message, true);
+                return new Dictionary<string, ImageZoomLockSetting>(StringComparer.Ordinal);
+            }
+        }
+
+        /// <summary>单个图像窗口的持久化缩放视图。</summary>
+        private sealed class ImageZoomLockSetting
+        {
+            /// <summary>图像像素到屏幕像素的缩放倍率。</summary>
+            public float Scale { get; set; } = 1f;
+
+            /// <summary>视图中心的归一化图像X坐标。</summary>
+            public float CenterX { get; set; } = 0.5f;
+
+            /// <summary>视图中心的归一化图像Y坐标。</summary>
+            public float CenterY { get; set; } = 0.5f;
         }
 
         /// <summary>
@@ -401,8 +499,9 @@ namespace TDJS_Vision.Forms.ImageViewer
                 return;
 
             frame.TransferBitmapOwnership();
-            // 每次节点新帧实际显示时恢复自适应，清除上一帧手动缩放/平移，保持完整图像居中。
-            showImageControl1.ShowFit();
+            // 未锁定时每帧恢复自适应；锁定后保留用户的倍率和查看中心。
+            if (!showImageControl1.IsZoomLocked)
+                showImageControl1.ShowFit();
             long setImageMs = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(uiStopwatch);
             if (frame.DiagnosticEnabled)
             {

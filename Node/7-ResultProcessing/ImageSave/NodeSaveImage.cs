@@ -100,8 +100,6 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ImageSave
                         if (param.IsBarCode)
                         {
                             barcode = form.GetBarCode();
-                            if (barcode.IsNullOrEmpty())
-                                throw new Exception($"获取条码结果失败！");
                         }
                         if (param.NeedOkNg)
                             imageSaveJudgment = form.GetImageSaveJudgment();
@@ -197,10 +195,10 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ImageSave
             imageSavePath = Path.Combine(param.SavePath, nowDataTime);
 
             // 3.图片名称
-            string imageName = param.IsBarCode ? barcode : time.ToString("yyyy-MM-dd_HH-mm-ss-fff");
-            if (param.NeedCompress)
-                imageName += "-CAN"; // 压缩图
-
+            // 开启读码命名但本次未读取到有效条码时，回退到当前时间，保证现场图像不会因空码丢失。
+            string imageName = param.IsBarCode && !string.IsNullOrWhiteSpace(barcode)
+                ? barcode
+                : time.ToString("yyyy-MM-dd_HH-mm-ss-fff");
 
             // 4.是否区分早晚班
             if (param.IsDayNight)

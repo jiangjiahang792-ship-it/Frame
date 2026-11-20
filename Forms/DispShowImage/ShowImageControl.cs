@@ -27,6 +27,12 @@ namespace TDJS_Vision.Forms.DispShowImage
         private PointF _offset = PointF.Empty;
         /// <summary>自适应状态随布局变化重新计算；手动缩放或平移后退出。</summary>
         private bool _fitViewEnabled = true;
+        /// <summary>是否锁定当前缩放视图，锁定后新帧不得重置为自适应。</summary>
+        private bool _zoomLocked;
+        /// <summary>锁定视图中心的归一化图像X坐标，便于分辨率变化后恢复同一区域。</summary>
+        private float _lockedCenterX = 0.5f;
+        /// <summary>锁定视图中心的归一化图像Y坐标。</summary>
+        private float _lockedCenterY = 0.5f;
         private bool _isPanning = false;
         private Point _lastMouse;
 
@@ -66,6 +72,10 @@ namespace TDJS_Vision.Forms.DispShowImage
         private readonly List<IRoiShape> _dynamicRois = new List<IRoiShape>();
         private readonly List<IRoiShape> _staticRois = new List<IRoiShape>();
         private readonly List<ToolStripItem> _builtInMenuItems = new List<ToolStripItem>();
+        /// <summary>右键菜单中的锁定缩放入口，仅在未锁定时显示。</summary>
+        private ToolStripItem _lockZoomMenuItem;
+        /// <summary>右键菜单中的取消锁定入口，仅在已锁定时显示。</summary>
+        private ToolStripItem _unlockZoomMenuItem;
         private bool _rectangleRoiDrawingEnabled;
         private bool _singleDynamicRoiMode;
         private bool _isDrawingRectangleRoi;
@@ -89,11 +99,22 @@ namespace TDJS_Vision.Forms.DispShowImage
                 _scale = Math.Max(0.001f, Math.Min(1000f, _scale * delta));
                 _offset.X = e.X - imgPt.X * _scale;
                 _offset.Y = e.Y - imgPt.Y * _scale;
+                UpdateLockedViewSnapshot();
                 Invalidate();
             };
 
             _interactionTimer = new Timer { Interval = 250 };
-            _interactionTimer.Tick += (s, e) => { if (_isInteracting && !_isPanning) { _isInteracting = false; _interactionTimer.Stop(); Invalidate(); } };
+            _interactionTimer.Tick += (s, e) =>
+            {
+                if (_isInteracting && !_isPanning)
+                {
+                    _isInteracting = false;
+                    _interactionTimer.Stop();
+                    if (_zoomLocked)
+                        OnLockedViewChanged();
+                    Invalidate();
+                }
+            };
 
             InitContextMenu();
         }
@@ -101,7 +122,12 @@ namespace TDJS_Vision.Forms.DispShowImage
         private void InitContextMenu()
         {
             var menu = new ContextMenuStrip();
-            _builtInMenuItems.Add(menu.Items.Add("自适应显示 (Fit)", null, (s, e) => ShowFit()));
+            _builtInMenuItems.Add(menu.Items.Add(LanguageManager.T("自适应显示 (Fit)"), null, (s, e) => ShowFit()));
+            _lockZoomMenuItem = menu.Items.Add(LanguageManager.T("锁定缩放"), null, (s, e) => LockZoom());
+            _unlockZoomMenuItem = menu.Items.Add(LanguageManager.T("取消锁定"), null, (s, e) => UnlockZoom());
+            _unlockZoomMenuItem.Visible = false;
+            _builtInMenuItems.Add(_lockZoomMenuItem);
+            _builtInMenuItems.Add(_unlockZoomMenuItem);
             _builtInMenuItems.Add(menu.Items.Add("清空显示", null, (s, e) => ClearDisplay()));
             _builtInMenuItems.Add(menu.Items.Add("-"));
             _builtInMenuItems.Add(menu.Items.Add("保存效果图", null, (s, e) => SaveResultImage()));
@@ -119,6 +145,8 @@ namespace TDJS_Vision.Forms.DispShowImage
         public void SetBuiltInMenuVisible(bool visible)
         {
             foreach (var item in _builtInMenuItems) item.Visible = visible;
+            if (visible)
+                UpdateZoomMenuVisibility();
         }
 
         /// <summary>向右键菜单注册自定义菜单项</summary>
@@ -341,13 +369,138 @@ namespace TDJS_Vision.Forms.DispShowImage
         {
             SafeInvoke(() =>
             {
+                bool wasZoomLocked = _zoomLocked;
                 lock (_imageLock)
                 {
+                    _zoomLocked = false;
                     _fitViewEnabled = true;
                     UpdateFitViewCore();
                 }
+                UpdateZoomMenuVisibility();
+                if (wasZoomLocked)
+                    OnLockedViewChanged();
                 Invalidate();
             });
+        }
+
+        /// <summary>当锁定状态或锁定视图变化时触发，供宿主持久化用户视图。</summary>
+        public event EventHandler LockedViewChanged;
+
+        /// <summary>获取当前是否已锁定缩放。</summary>
+        [Browsable(false)]
+        public bool IsZoomLocked => _zoomLocked;
+
+        /// <summary>锁定当前缩放和视图中心，后续新帧保持当前视图。</summary>
+        public void LockZoom()
+        {
+            SafeInvoke(() =>
+            {
+                _zoomLocked = true;
+                _fitViewEnabled = false;
+                UpdateLockedViewSnapshot();
+                UpdateZoomMenuVisibility();
+                OnLockedViewChanged();
+            });
+        }
+
+        /// <summary>取消缩放锁定并立即恢复完整图像自适应显示。</summary>
+        public void UnlockZoom()
+        {
+            SafeInvoke(() =>
+            {
+                _zoomLocked = false;
+                _fitViewEnabled = true;
+                lock (_imageLock)
+                    UpdateFitViewCore();
+                UpdateZoomMenuVisibility();
+                OnLockedViewChanged();
+                Invalidate();
+            });
+        }
+
+        /// <summary>恢复已持久化的锁定视图；图像尚未到达时会在首帧设置后应用。</summary>
+        /// <param name="scale">图像像素到屏幕像素的缩放倍率。</param>
+        /// <param name="centerX">视图中心的归一化图像X坐标。</param>
+        /// <param name="centerY">视图中心的归一化图像Y坐标。</param>
+        public void RestoreLockedView(float scale, float centerX, float centerY)
+        {
+            SafeInvoke(() =>
+            {
+                _scale = ClampScale(scale);
+                _lockedCenterX = ClampNormalized(centerX);
+                _lockedCenterY = ClampNormalized(centerY);
+                _zoomLocked = true;
+                _fitViewEnabled = false;
+                ApplyLockedViewCore();
+                UpdateZoomMenuVisibility();
+                Invalidate();
+            });
+        }
+
+        /// <summary>读取当前锁定视图，用于写入用户级配置。</summary>
+        public void GetLockedView(out float scale, out float centerX, out float centerY)
+        {
+            UpdateLockedViewSnapshot();
+            scale = _scale;
+            centerX = _lockedCenterX;
+            centerY = _lockedCenterY;
+        }
+
+        /// <summary>将锁定的归一化图像中心转换为当前控件偏移。</summary>
+        private void ApplyLockedViewCore()
+        {
+            if (_image == null || ClientSize.Width <= 0 || ClientSize.Height <= 0)
+                return;
+
+            float imageCenterX = _lockedCenterX * _image.Width;
+            float imageCenterY = _lockedCenterY * _image.Height;
+            _offset = new PointF(
+                ClientSize.Width / 2f - imageCenterX * _scale,
+                ClientSize.Height / 2f - imageCenterY * _scale);
+        }
+
+        /// <summary>从当前缩放和偏移计算可持久化的归一化视图中心。</summary>
+        private void UpdateLockedViewSnapshot()
+        {
+            lock (_imageLock)
+            {
+                if (!_zoomLocked || _image == null || _scale <= 0f)
+                    return;
+
+                _lockedCenterX = ClampNormalized((ClientSize.Width / 2f - _offset.X) / _scale / _image.Width);
+                _lockedCenterY = ClampNormalized((ClientSize.Height / 2f - _offset.Y) / _scale / _image.Height);
+            }
+        }
+
+        /// <summary>限制缩放倍率，避免损坏的用户配置导致无效绘制参数。</summary>
+        private static float ClampScale(float scale)
+        {
+            if (float.IsNaN(scale) || float.IsInfinity(scale))
+                return 1f;
+            return Math.Max(0.001f, Math.Min(1000f, scale));
+        }
+
+        /// <summary>限制归一化坐标在图像范围内。</summary>
+        private static float ClampNormalized(float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+                return 0.5f;
+            return Math.Max(0f, Math.Min(1f, value));
+        }
+
+        /// <summary>刷新锁定和取消锁定菜单的互斥显示状态。</summary>
+        private void UpdateZoomMenuVisibility()
+        {
+            if (_lockZoomMenuItem != null)
+                _lockZoomMenuItem.Visible = !_zoomLocked;
+            if (_unlockZoomMenuItem != null)
+                _unlockZoomMenuItem.Visible = _zoomLocked;
+        }
+
+        /// <summary>通知宿主当前锁定视图需要持久化。</summary>
+        private void OnLockedViewChanged()
+        {
+            LockedViewChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>在持有图像锁时更新视口，布局尚未就绪时保留有效变换，等待尺寸恢复。</summary>
@@ -369,7 +522,9 @@ namespace TDJS_Vision.Forms.DispShowImage
             if (_imageLock == null) return;
             lock (_imageLock)
             {
-                if (_fitViewEnabled)
+                if (_zoomLocked)
+                    ApplyLockedViewCore();
+                else if (_fitViewEnabled)
                     UpdateFitViewCore();
             }
             Invalidate();
@@ -511,9 +666,11 @@ namespace TDJS_Vision.Forms.DispShowImage
         /// <summary>安全设置图像（线程安全）</summary>
         public void SetImage(Bitmap bmp) => SafeInvoke(() =>
         {
-            bool needShowFit = ImageBitmap == null && bmp != null;
+            bool needShowFit = !_zoomLocked && ImageBitmap == null && bmp != null;
             ImageBitmap = bmp;
-            if (needShowFit)
+            if (_zoomLocked)
+                ApplyLockedViewCore();
+            else if (needShowFit)
                 ShowFit();
         });
 
@@ -525,10 +682,12 @@ namespace TDJS_Vision.Forms.DispShowImage
             {
                 long uiQueueWait = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(queueStopwatch);
                 Stopwatch stopwatch = PerformanceSpikeDiagnostics.StartStopwatchIfEnabled(MsgLevel.Debug);
-                bool needShowFit = ImageBitmap == null && bmp != null;
+                bool needShowFit = !_zoomLocked && ImageBitmap == null && bmp != null;
                 ImageBitmap = bmp;
                 long afterSetBitmap = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(stopwatch);
-                if (needShowFit)
+                if (_zoomLocked)
+                    ApplyLockedViewCore();
+                else if (needShowFit)
                     ShowFit();
                 long afterShowFit = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(stopwatch);
 
@@ -934,6 +1093,7 @@ namespace TDJS_Vision.Forms.DispShowImage
             {
                 ShapeColor = rect.Color,
                 StrokeWidth = rect.LineWidth,
+                ShowCenterCross = false,
                 IsStatic = true
             });
         }
@@ -1483,9 +1643,15 @@ namespace TDJS_Vision.Forms.DispShowImage
             }
             
             _activeRoi = null; 
+            bool viewWasPanned = _isPanning;
             _isPanning = false; 
             _handleIdx = -1; 
             if (Cursor == Cursors.SizeAll) Cursor = Cursors.Default;
+            if (viewWasPanned && _zoomLocked)
+            {
+                UpdateLockedViewSnapshot();
+                OnLockedViewChanged();
+            }
             Invalidate(); 
         }
 
@@ -1686,6 +1852,8 @@ namespace TDJS_Vision.Forms.DispShowImage
             public string Label { get; set; }
             public Color ShapeColor { get; set; }
             public float StrokeWidth { get; set; } = 2F;
+            /// <summary>是否显示中心十字；人工编辑ROI默认显示，算法结果矩形可关闭。</summary>
+            public bool ShowCenterCross { get; set; } = true;
             private float _oCX, _oCY, _oW, _oH, _oPhi; private PointF _sPt;
             private float _startAngleOffset;
 
@@ -1712,7 +1880,10 @@ namespace TDJS_Vision.Forms.DispShowImage
                         g.DrawArc(rotatePen, sw / 2 + 5, -sh / 2 - 15, 15, 15, -90, 180);
                     }
                 }
-                g.Restore(st); DrawCross(g, sc); DrawLabel(g, Label, sc);
+                g.Restore(st);
+                if (ShowCenterCross)
+                    DrawCross(g, sc);
+                DrawLabel(g, Label, sc);
             }
             public int HitTest(Point p, float s, PointF o)
             {

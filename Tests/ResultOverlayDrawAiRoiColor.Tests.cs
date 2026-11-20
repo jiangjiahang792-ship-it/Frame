@@ -14,6 +14,7 @@ using TDJS_Vision.Node._3_Detection.TDAI.Parse;
 using TDJS_Vision.Node._3_Detection.TDAI.Yolo8;
 using TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw;
 using TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw2;
+using TDJS_Vision.Forms.DispShowImage;
 
 /// <summary>通过实际解析器和显示构建器验证混合OK/NG颜色，不加载设备或运行模型。</summary>
 internal static class ResultOverlayDrawAiRoiColorTests
@@ -78,6 +79,26 @@ internal static class ResultOverlayDrawAiRoiColorTests
             Check(!ReferenceEquals(source.Rects[index], target.Rects[index]), "绘制层不能复用可修改的来源矩形对象。");
             Check(source.Rects[index].RotatedRect.center.x == target.Rects[index].RotatedRect.center.x, "矩形位置改变。");
         }
+    }
+
+    /// <summary>验证算法结果矩形关闭中心十字，而人工编辑ROI仍保留定位标记。</summary>
+    private static void VerifyResultRectangleCenterCross()
+    {
+        var resultRois = new List<ShowImageControl.IRoiShape>();
+        MethodInfo addResultRectangle = typeof(ShowImageControl).GetMethod(
+            "AddRotatedRectRoi",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        addResultRectangle.Invoke(null, new object[]
+        {
+            resultRois,
+            new ColorRotatedRect(new Rect(10, 20, 30, 40), Color.Green)
+        });
+
+        var resultRectangle = (ShowImageControl.RoiRotatedRect)resultRois.Single();
+        Check(!resultRectangle.ShowCenterCross, "AI检测结果矩形仍显示中心十字。");
+
+        var editableRectangle = new ShowImageControl.RoiRotatedRect(25, 40, 30, 40, 0);
+        Check(editableRectangle.ShowCenterCross, "人工编辑ROI不应丢失中心定位标记。");
     }
 
     /// <summary>检查原解析器保留单项颜色、整体NG、文本颜色和直角旋转颜色。</summary>
@@ -282,6 +303,12 @@ internal static class ResultOverlayDrawAiRoiColorTests
             var owner = new NodeBase(25, "ROI结果绘制", process, NodeType.ResultOverlayDraw);
             process.Nodes.AddRange(new[] { source, owner });
             process.Connections.Add(new ProcessConnection { FromNodeId = 19, ToNodeId = 25 });
+            if (arguments.Length > 0 && arguments[0] == "--center-cross-only")
+            {
+                VerifyResultRectangleCenterCross();
+                Console.WriteLine("AI矩形中心十字专项通过。");
+                return 0;
+            }
             var parameter = CreateParameter();
             var aiParameter = new NodeParamTDAI { CurDetectItemName = "颜色回归", NeedConvert = false };
             var items = new List<DetectItemInfo>
@@ -309,6 +336,7 @@ internal static class ResultOverlayDrawAiRoiColorTests
             VerifySharedGeometry(owner, source);
             VerifyDraw2(owner, source);
             VerifyCustomRoi(owner, source);
+            VerifyResultRectangleCenterCross();
             Console.WriteLine("AI矩形颜色专项全部通过。");
             return 0;
         }
