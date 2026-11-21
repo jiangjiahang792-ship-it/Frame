@@ -435,7 +435,9 @@ namespace TDJS_Vision.Node._3_Detection.ColorDiscern
 
                             foreach (var contour in contours)
                             {
-                                double area = Cv2.ContourArea(contour);
+                                // 与全部识别一致，按最小外接矩形面积筛选和判定，避免单个预览数值偏小。
+                                RotatedRect minRect = Cv2.MinAreaRect(contour);
+                                double area = minRect.Size.Width * minRect.Size.Height;
                                 if (area < profile.MinArea) continue;
 
                                 bool isColorMatch = true;
