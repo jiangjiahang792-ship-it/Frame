@@ -964,7 +964,9 @@ namespace TDJS_Vision.Forms.SolRunParam
                                 .Where(item => item.SourceType == RunParamGridSourceType.DetectItem && item.Info != null)
                                 .Select(item => item.Info)
                                 .ToList();
-                            Solution.Instance.DetectItemDic[detectItemName] = CloneDetectItems(detectItems);
+                            List<DetectItemInfo> savedDetectItems = CloneDetectItems(detectItems);
+                            Solution.Instance.DetectItemDic[detectItemName] = savedDetectItems;
+                            SynchronizeFourPrismDetectItems(aiParams, savedDetectItems);
                             _currentDetectItems = CloneDetectItems(detectItems);
                         }
                         var jsonStr = JsonConvert.SerializeObject(aiParams.AIInputInfo, Formatting.Indented);
@@ -997,6 +999,20 @@ namespace TDJS_Vision.Forms.SolRunParam
                 LogManualTuningSaveFailure(ex, saveStage);
                 throw;
             }
+        }
+
+        /// <summary>把手动调参保存后的检测项立即同步到四棱镜节点参数，保证下一次运行直接使用启用状态和上下限。</summary>
+        /// <param name="aiParams">当前AI节点参数。</param>
+        /// <param name="detectItems">手动调参保存后的检测项列表。</param>
+        private static void SynchronizeFourPrismDetectItems(NodeParamTDAI aiParams, List<DetectItemInfo> detectItems)
+        {
+            if (aiParams == null || detectItems == null)
+                return;
+
+            if (aiParams.ModelName == ModelName.四棱镜检测端子模型)
+                aiParams.FourPrismDetectItems = detectItems;
+            else if (aiParams.ModelName == ModelName.四棱镜剥皮模型)
+                aiParams.FourPrismStripDetectItems = detectItems;
         }
 
         /// <summary>

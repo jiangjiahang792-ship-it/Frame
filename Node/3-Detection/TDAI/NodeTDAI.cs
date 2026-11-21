@@ -28,7 +28,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
 
         public NodeTDAI(int nodeId, string nodeName, Process process, NodeType nodeType) : base(nodeId, nodeName, process, nodeType)
         {
-            ParamForm = new ParamFormTDAI();
+            ParamForm = new ParamFormTDAI(nodeName);
             ParamForm.SetNodeBelong(this);
             Result = new NodeResultTDAI();
 
@@ -181,6 +181,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         Rect offsetRect = GetOffsetRect(inputImage, i);
                                         tmp = handleDet.Detect(img, offsetRect.X, offsetRect.Y);
 
+                                        tmp = FilterFourPrismFaceResults(param.ModelName, i, tmp);
+
                                         det_results.AddRange(tmp);
 
                                         LogHelper.AddLog(MsgLevel.Debug, $"流程{Process.ProcessName}AI检测推理完毕,图像序号:{i + 1},结果数量:{tmp.Count} {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}！", true);
@@ -220,6 +222,12 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         case ModelName.RL_12类线芯模型:
                                             RL12Parse.Parse(det_results, result_count, param, Process,ref res);
                                             LogHelper.AddLog(MsgLevel.Debug, $"流程{Process.ProcessName}AI检测结果运算完毕{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}！", true);
+                                            break;
+                                        case ModelName.四棱镜检测端子模型:
+                                            FourPrismTerminalParse.Parse(det_results, param, Process, ref res);
+                                            break;
+                                        case ModelName.四棱镜剥皮模型:
+                                            FourPrismStripParse.Parse(det_results, param, Process, ref res);
                                             break;
                                         case ModelName.米岸端子模型:
                                             MiAnTerminalParse.Parse(det_results, result_count, param, Process, ref res);
@@ -266,7 +274,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         default:
                                             throw new Exception("不存在的模型名称！");
                                     }
-                                    PopulateClassRects(res.AlgorithmResult, param.AIInputInfo, det_results);
+                                    if (param.ModelName != ModelName.四棱镜检测端子模型 &&
+                                        param.ModelName != ModelName.四棱镜剥皮模型)
+                                        PopulateClassRects(res.AlgorithmResult, param.AIInputInfo, det_results);
                                     #endregion
 
                                     break;
@@ -517,7 +527,10 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             OutputImage roiOutput = null;
             try
             {
-                roiImages = CropImages(sourceImage, localRoiRects);
+                if (IsFourPrismModel(param.ModelName))
+                    roiImages = CropAndRotateFourPrismImages(sourceImage, localRoiRects, param, GetBaseOffsetRect(inputImage));
+                else
+                    roiImages = CropImages(sourceImage, localRoiRects);
                 if (roiImages.Count == 0)
                     throw new Exception("AI检测ROI裁剪失败，没有得到有效ROI图像。");
 
@@ -528,7 +541,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 roiOutput.TakeDependency(inputImage);
                 roiOutput.SrcImg = sourceImage;
                 roiOutput.Bitmaps = roiImages;
-                roiOutput.Rectangles = BuildOutputRoiRects(localRoiRects, GetBaseOffsetRect(inputImage));
+                roiOutput.Rectangles = IsFourPrismModel(param.ModelName)
+                    ? BuildFourPrismInferenceOffsets(localRoiRects)
+                    : BuildOutputRoiRects(localRoiRects, GetBaseOffsetRect(inputImage));
                 roiOutput.GrayImg = grayImage;
                 roiOutput.DisplayResult = inputImage.DisplayResult;
                 return roiOutput;
@@ -551,6 +566,81 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 }
                 throw;
             }
+        }
+
+        /// <summary>判断模型是否使用四面ROI裁剪、旋转及原图逆变换流程。</summary>
+        private static bool IsFourPrismModel(ModelName modelName)
+        {
+            return modelName == ModelName.四棱镜检测端子模型 || modelName == ModelName.四棱镜剥皮模型;
+        }
+
+        /// <summary>按四棱镜业务规则筛选单面的推理结果，集中处理以防端子规则误套到剥皮节点。</summary>
+        /// <param name="modelName">当前模型业务类型。</param>
+        /// <param name="faceIndex">棱镜面序号，0为正面。</param>
+        /// <param name="results">当前面的模型结果。</param>
+        /// <returns>允许进入业务解析的结果；四棱镜剥皮四个面均原样返回。</returns>
+        internal static List<DetResult> FilterFourPrismFaceResults(
+            ModelName modelName, int faceIndex, List<DetResult> results)
+        {
+            if (results == null)
+                return new List<DetResult>();
+            if (modelName != ModelName.四棱镜检测端子模型 || faceIndex <= 0)
+                return results;
+
+            // 仅端子模型的背面和侧面限制为飞丝、飞胶；剥皮模型四面必须执行全部六项。
+            return results.Where(result => result.ClassId == 8 || result.ClassId == 9).ToList();
+        }
+
+        /// <summary>按四面参数裁剪并旋转图像，同时保存旋转图坐标回到原图的逆变换。</summary>
+        private static List<Mat> CropAndRotateFourPrismImages(
+            Mat sourceImage, IReadOnlyList<Rect> rects, NodeParamTDAI param, Rect baseOffset)
+        {
+            if (rects.Count != 4 || param.RoiRegions == null || param.RoiRegions.Count != 4)
+                throw new Exception("四棱镜节点必须配置四个有效ROI。");
+
+            var images = new List<Mat>(4);
+            param.FourPrismInverseTransforms = new List<double[]>(4);
+            try
+            {
+                for (int i = 0; i < rects.Count; i++)
+                {
+                    Rect rect = rects[i];
+                    using (Mat crop = new Mat(sourceImage, rect))
+                    using (Mat forward = Cv2.GetRotationMatrix2D(
+                        new OpenCvSharp.Point2f((crop.Width - 1) / 2F, (crop.Height - 1) / 2F),
+                        -param.RoiRegions[i].RotationAngle, 1D))
+                    using (Mat inverse = new Mat())
+                    {
+                        var rotated = new Mat();
+                        Cv2.WarpAffine(crop, rotated, forward, crop.Size(), InterpolationFlags.Linear,
+                            BorderTypes.Constant, Scalar.Black);
+                        images.Add(rotated);
+                        Cv2.InvertAffineTransform(forward, inverse);
+                        param.FourPrismInverseTransforms.Add(new[]
+                        {
+                            inverse.At<double>(0, 0), inverse.At<double>(0, 1), inverse.At<double>(0, 2) + rect.X + baseOffset.X,
+                            inverse.At<double>(1, 0), inverse.At<double>(1, 1), inverse.At<double>(1, 2) + rect.Y + baseOffset.Y
+                        });
+                    }
+                }
+                return images;
+            }
+            catch
+            {
+                foreach (Mat image in images)
+                    image?.Dispose();
+                param.FourPrismInverseTransforms.Clear();
+                throw;
+            }
+        }
+
+        /// <summary>为四面结果分配互不重叠的临时坐标段，解析后再统一仿射回原图。</summary>
+        private static List<Rect> BuildFourPrismInferenceOffsets(IReadOnlyList<Rect> rects)
+        {
+            var offsets = new List<Rect>(rects.Count);
+            for (int i = 0; i < rects.Count; i++)
+                offsets.Add(new Rect(i * FourPrismTerminalParse.FaceCoordinateStride, 0, rects[i].Width, rects[i].Height));
+            return offsets;
         }
 
         /// <summary>

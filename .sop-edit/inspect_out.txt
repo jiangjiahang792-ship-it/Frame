@@ -1,0 +1,361 @@
+=== 文档节 ===
+0 页面 7560310 10692130 边距 720090 720090 647700 612140
+
+=== 段落与表格（按正文顺序）===
+P000 style='Subtitle' align=None text='TDJS-Vision'
+P001 style='Title' align=None text='FAKRA视觉检测\\n标准作业指导书'
+P002 style='Subtitle' align=None text='检测效果与现场操作'
+P003 style='Normal' align=None text='本指导书说明FAKRA五工位视觉系统的检测内容、结果查看、手动调参、一键学习及日常操作。适用于设备操作人员、调试人员和维护人员。'
+T000 rows=6 cols=2
+    R0: ['文件信息', '内容']
+    R1: ['文件编号', 'TDJS-SOP-FAKRA-001']
+    R2: ['版本／日期', 'V3.6／2026年10月24日']
+    R3: ['适用系统', 'TDJS-Vision FAKRA五工位视觉检测系统']
+    R4: ['编制／审核／批准', '________________ ／ ________________ ／ ________________']
+    R5: ['生效日期', '________年____月____日']
+P004 style='Normal' align=None text=''
+P005 style='Heading 2' align=None text='工位与内容'
+P006 style='Normal' align=None text='第1—5章：五个工位的检测效果、检测项与技术说明。\\n第6—7章：手动调参入口、参数调整与保存。\\n第8章：一键学习及适用范围。\\n第9—10章：日常运行、异常处理与维护。'
+P007 style='Normal' align=None text='编制依据：《检测项确认mark by AST.xlsx》中AST备注20260920、五工位效果图、现场操作截图及本地方案。技术说明参考FAKRA视觉检测技术协议（预备版）20260224。'
+P008 style='Normal' align=None text='各工位章节列出确认表要求及与软件的对应关系。表内问号、相互冲突或尚未对应的项目保留待确认状态；截图数值仅为实测示例，生产参数以适用产品的已确认配方为准。'
+P009 style='Heading 1' align=None text='1  工位1法兰检测'
+P010 style='Normal' align=CENTER (1) text=''
+P011 style='Caption' align=CENTER (1) text='图1  S07法兰CCD四视角检测效果'
+P012 style='Normal' align=None text='检测剥线及内套环压接后的尺寸和外观状态。通过0°、90°、180°、270°四个视角，显示对应的测量结果、检测区域及OK/NG状态。'
+T001 rows=7 cols=3
+    R0: ['检测项', '检测方式', '图示视角']
+    R1: ['套筒压接位置', 'AI学习', '0°']
+    R2: ['护套剥离长度', 'AI学习', '0°']
+    R3: ['L2编组切割长度', 'AI学习', '0°']
+    R4: ['铜环高度', 'AI学习', '180°']
+    R5: ['铝箔长度、飞丝', 'AI学习', '0°、90°、180°、270°']
+    R6: ['飞丝补充检查', '传统算法', '0°、90°、180°、270°']
+P013 style='Normal' align=None text=''
+P014 style='Heading 2' align=None text='技术说明'
+P015 style='Normal' align=None text='尺寸及飞丝项目采用AI学习。飞丝补充检查采用传统算法：先定位产品，在指定区域进行灰度提取和区域分析，根据设定条件判断是否存在飞丝。画面中的“无飞丝”为该项结果提示。'
+P016 style='Normal' align=None text='查看结果时，先确认报警所在视角，再查找对应检测项。图示四个视角均显示OK。'
+P017 style='Heading 1' align=None text='工位1 传统飞丝区域图解'
+P018 style='Normal' align=None text='原图来源：素材图／工位1。截取棱镜视角并摆正，标出产品两侧飞丝检查区域。'
+P019 style='Normal' align=None text=''
+P020 style='Caption' align=None text='图解1  工位1原图及飞丝检查区域示意，实际ROI范围以对应视角配方为准。'
+P021 style='Normal' align=None text='Blob在指定区域内提取符合灰度条件的像素区域，以面积结果参与飞丝判定，不测量两条边之间的距离。启用面积过滤时，先剔除不符合面积范围的连通区域。'
+P022 style='Normal' align=None text='工位1 M配方对应Blob节点473、476、479、482及266的条件5—8。禁用某项条件后，该项不参与飞丝和总结果汇总，对应ROI与判定文字隐藏；重新启用后恢复。'
+P023 style='Heading 1' align=None text='工位1 检测位置与公差设定'
+P024 style='Normal' align=None text='下图直接截取自AST检测项确认表。按图中尺寸标号查找下表对应的软件检测项，尺寸单位为mm。'
+P025 style='Normal' align=CENTER (1) text=''
+P026 style='Caption' align=CENTER (1) text='检测位置图  L1与L2'
+T002 rows=3 cols=3
+    R0: ['图中标号', '视觉检测项名称', '公差或范围要求']
+    R1: ['L1', '护套剥离长度', 'AST备注：大于9.3；未给上限。']
+    R2: ['L2', 'L2编组切割长度', 'AST备注6.2±0.2，即6.0～6.4；与原规格及截图范围有差异，确认后设定。']
+P027 style='Normal' align=None text=''
+P028 style='Normal' align=CENTER (1) text=''
+P029 style='Caption' align=CENTER (1) text='检测位置图  套筒压接位置4.55±0.2'
+T003 rows=2 cols=3
+    R0: ['图中尺寸', '视觉检测项名称', '下限／上限']
+    R1: ['4.55±0.2', '套筒压接位置', '4.35／4.75']
+P030 style='Normal' align=None text=''
+P031 style='Normal' align=None text='设定方法：双向公差的下限＝公称值−公差，上限＝公称值＋公差。上述套筒位置在手动调参中设下限4.35、上限4.75，并按样件验证。'
+P032 style='Heading 1' align=None text='工位1 检测要求与参数核对'
+P033 style='Normal' align=None text='以下来源均为《检测项确认mark by AST.xlsx》第一张工作表。AST检查内容确认和相机备注用于核对检测范围；不同版本数值及未填内容不直接写成已批准的参数。'
+T004 rows=6 cols=3
+    R0: ['检测项', '确认表要求', '软件对应与处理']
+    R1: ['护套剥离长度 L1', 'H9：剥皮位置大于9.3 mm；I9：相机1检查。', '对应“护套剥离长度”。表内未给上限；不得将示例11.34 mm作为标准。']
+    R2: ['屏蔽丝长度 L2', 'H10：6.2±0.2 mm，无飞丝；I10：相机1检查。', '对应“L2编组切割长度”。按该备注换算为6.0～6.4 mm；存在版本差异，见下文。']
+    R3: ['套筒压接位置', 'H18：4.55±0.2 mm；I18：相机1检查。', '对应“套筒压接位置”，范围4.35～4.75 mm。']
+    R4: ['飞丝', 'H10：无飞丝。', 'AI学习及传统补充检查；数量型飞丝按0判定，补充检查应显示无飞丝。']
+    R5: ['铜环高度、铝箔长度', 'AST备注未给对应限值。', '截图已显示检测项，保留检测；按已确认配方核对上下限。']
+P034 style='Normal' align=None text=''
+P035 style='Heading 2' align=None text='L2长度的版本差异'
+P036 style='Normal' align=None text='确认表F10含“6.0设变（±0.2）”，H10的AST备注为6.2±0.2 mm；调参截图显示下限5.8、上限6.2 mm。两组范围不同，应由工艺确认适用产品与版本后设置，不能直接覆盖现有配方。'
+P037 style='Heading 2' align=None text='操作核对'
+P038 style='Normal' align=None text='打开0°画面的“手动调参”，逐项核对套筒压接位置、护套剥离长度和L2编组切割长度。其他视角分别核对飞丝、铝箔长度及铜环高度；保存后使用样件复检。'
+P039 style='Heading 1' align=None text='2  工位2内导体及屏蔽网检测'
+P040 style='Normal' align=CENTER (1) text=''
+P041 style='Caption' align=CENTER (1) text='图2  S17内导体及屏蔽网CCD四视角检测效果'
+P042 style='Normal' align=None text='检测中心端子压接后的尺寸、位置、飞丝及端子角度。各视角承担不同检测项目，查看异常时应同时核对视角和检测项名称。'
+T005 rows=11 cols=3
+    R0: ['检测项', '检测方式', '图示视角']
+    R1: ['编组反转代1、编组反转代2', 'AI学习', '0°']
+    R2: ['L5绝缘体长度', 'AI学习', '0°']
+    R3: ['L6箔剥长度', 'AI学习', '0°']
+    R4: ['线芯长度', 'AI学习', '0°']
+    R5: ['护套内导体位置', 'AI学习', '270°']
+    R6: ['飞丝', 'AI学习', '0°、90°、180°、270°']
+    R7: ['上下角度', '传统算法', '0°']
+    R8: ['前后仰角度', '传统算法', '90°']
+    R9: ['出线芯长度', 'AI学习', '0°(高曝光下识别)']
+    R10: ['传统飞丝补充检查', '传统算法', '0°、90°']
+P043 style='Normal' align=None text=''
+P044 style='Heading 2' align=None text='技术说明'
+P045 style='Normal' align=None text='尺寸及飞丝项目采用AI学习。上下角度和前后仰角度采用传统算法：四个卡尺分别抓取端子靠针尖主体段和靠绝缘体压接段的左右外边，两组“线组合拟合”分别生成中线，再通过“线到线夹角”计算夹角。0°、90°另设Blob飞丝补充检查，按各自检测区域面积判定。具体取边与工具对应见本工位图解。'
+P046 style='Normal' align=None text='主界面还包含独立的出线芯长度画面，示例值为0.30 mm。该项目与“线芯长度”分别显示，调整时应按画面中的检测项名称查找，避免混淆。'
+P047 style='Heading 1' align=None text='工位2 0°上下角度取边图解'
+P048 style='Normal' align=None text='0°视角单独检测：靠绝缘体一段的左右边L1、L2拟合成中线A，靠针尖一段的左右边L3、L4拟合成中线B；计算A与B的夹角，输出“上下角度”。'
+P049 style='Normal' align=None text=''
+P050 style='Caption' align=None text='图解2a  0°原图取边位置示意；虚线为两组边形成的中线。右侧夹角为放大示意，不按真实角度比例。'
+T006 rows=4 cols=2
+    R0: ['形成过程', '本视角工具及结果']
+    R1: ['下段两边 → 中线A', '384、385卡尺找线 → 386线组合拟合（平行中线拟合）。']
+    R2: ['上段两边 → 中线B', '387、388卡尺找线 → 389线组合拟合（平行中线拟合）。']
+    R3: ['中线A与中线B → 角度θ', '390线到线夹角 → “上下角度”。']
+P051 style='Normal' align=None text='先由模板匹配和位置修正使卡尺跟随产品，再抓边、拟合中线并计算夹角。图中标线说明测量部位及计算关系；角度值以软件实际检测结果为准。'
+P052 style='Heading 1' align=None text='工位2 90°前后仰角度取边图解'
+P053 style='Normal' align=None text='90°视角单独检测：靠绝缘体一段的左右边L1、L2拟合成中线A，靠针尖一段的左右边L3、L4拟合成中线B；计算A与B的夹角，输出“前后仰角度”。'
+P054 style='Normal' align=None text=''
+P055 style='Caption' align=None text='图解2b  90°原图取边位置示意；虚线为两组边形成的中线。右侧夹角为放大示意，不按真实角度比例。'
+T007 rows=4 cols=2
+    R0: ['形成过程', '本视角工具及结果']
+    R1: ['下段两边 → 中线A', '419、420卡尺找线 → 421线组合拟合（平行中线拟合）。']
+    R2: ['上段两边 → 中线B', '422、423卡尺找线 → 424线组合拟合（平行中线拟合）。']
+    R3: ['中线A与中线B → 角度θ', '425线到线夹角 → “前后仰角度”。']
+P056 style='Normal' align=None text='先由模板匹配和位置修正使卡尺跟随产品，再抓边、拟合中线并计算夹角。图中标线说明测量部位及计算关系；角度值以软件实际检测结果为准。'
+P057 style='Heading 1' align=None text='工位2 传统飞丝区域图解'
+P058 style='Normal' align=None text=''
+P059 style='Caption' align=None text='图解3  两个棱镜原图截取摆正后的飞丝检查区域示意，分别配置并跟随。'
+T008 rows=3 cols=2
+    R0: ['视角', '工具及判定']
+    R1: ['0°', '653组合模块内656 Blob分析工具 → 面积 → 294条件7。']
+    R2: ['90°', '654组合模块内657 Blob分析工具 → 面积 → 294条件8。']
+P060 style='Normal' align=None text='Blob在各自的多块ROI内提取符合灰度条件的区域，以面积与限值比较形成飞丝判定。禁用后隐藏该项ROI和判定文字，并跳过该项汇总；其他启用项的NG仍参与总判定。'
+P061 style='Heading 1' align=None text='工位2 检测位置与视觉名称'
+P062 style='Normal' align=CENTER (1) text=''
+P063 style='Caption' align=CENTER (1) text='检测位置图  编组反转代1、2'
+P064 style='Normal' align=CENTER (1) text=''
+P065 style='Caption' align=CENTER (1) text='检测位置图  L5绝缘体长度与L6箔剥长度'
+T009 rows=4 cols=3
+    R0: ['图中标号', '视觉检测项名称', '公差与设定要求']
+    R1: ['反转代1、2', '编组反转代1、编组反转代2', '原表有4.95±0.4、1.4±0.7和3.3±0.7，需按测量段确认对应，不能仅按编号套用。']
+    R2: ['L5', 'L5绝缘体长度', '7.2±0.2 → 下限7.0、上限7.4；原表AST栏为问号，适用性待确认。']
+    R3: ['L6', 'L6箔剥长度', '1.2±0.2 → 下限1.0、上限1.4；原表AST栏为问号，适用性待确认。']
+P066 style='Normal' align=None text=''
+P067 style='Heading 1' align=None text='工位2 内导体位置与露出量'
+P068 style='Normal' align=CENTER (1) text=''
+P069 style='Caption' align=CENTER (1) text='检测位置图  内导体压接后的尺寸位置'
+T010 rows=3 cols=3
+    R0: ['图中标号', '视觉检测项名称', '公差与上下限']
+    R1: ['4', '护套内导体位置（270°）', '11.10±0.5 → 10.60～11.60 mm；原表AST栏为问号，适用性待确认。']
+    R2: ['3', '芯线露出量对应项', '0～0.75 mm。界面有“线芯长度”和“出线芯长度”，按测量位置确认对应项后设定。']
+P070 style='Normal' align=None text=''
+P071 style='Heading 2' align=None text='端子角度'
+P072 style='Normal' align=None text='上下翘及左右偏的要求均为±3°。对应软件“上下角度”和“前后仰角度”时，先确认视角方向及输出定义；有符号角度设为−3°～+3°，绝对角度设为0°～3°。'
+P073 style='Normal' align=None text=''
+P074 style='Heading 1' align=None text='工位2 线芯出代量'
+P075 style='Normal' align=None text=''
+P076 style='Normal' align=None text=''
+P077 style='Normal' align=None text=''
+T011 rows=2 cols=3
+    R0: ['图中标号', '视觉检测项名称', '公差与上下限']
+    R1: ['无编号', '线芯出代量', '0～0.55mm mm；']
+P078 style='Normal' align=None text=''
+P079 style='Normal' align=None text='该检测项是二次曝光进行检测的;'
+P080 style='Heading 1' align=None text='工位2 检测要求与参数核对'
+P081 style='Normal' align=None text='本页将确认表的内导体相关要求对应到工位2。尺寸及飞丝采用AI学习，角度采用传统算法；表内仍带问号或有多个规格的项目，应先确认对应关系。'
+T012 rows=8 cols=3
+    R0: ['检测项', '确认表要求', '软件对应与处理']
+    R1: ['编组反转代', 'F26：4.95±0.4 mm，H26为“？”；F27：1.4±0.7 mm、3.3±0.7 mm，I27为相机2。', '画面有“编组反转代1、2”。需确认两项分别对应哪个测量段及产品规格。']
+    R2: ['L5绝缘体长度', 'F31：7.2±0.2 mm；H31为“？”。', '对应“L5绝缘体长度”；表内范围7.0～7.4 mm，适用性待确认。']
+    R3: ['L6箔剥长度', 'F32：1.2±0.2 mm；H32为“？”。', '对应“L6箔剥长度”；表内范围1.0～1.4 mm，适用性待确认。']
+    R4: ['芯线露出量', 'H44：0～0.75 mm；I44：相机2。', '画面有“线芯长度”和独立“出线芯长度”；需核对测量位置，不向两项同时套用。']
+    R5: ['护套内导体位置', 'F45：11.10±0.5 mm；H45为“？”；I45：相机2。', '对应270°的“护套内导体位置”；表内范围10.60～11.60 mm，待确认。']
+    R6: ['上下翘、左右偏', 'H47、H48：分别±3°；I47、I48：相机2。', '画面为“上下角度、前后仰角度”。需按视角确认方向映射、角度单位及正负值定义。']
+    R7: ['芯线飞丝', 'H49：芯线无飞丝。', '对应飞丝检查；确认检测区域覆盖芯线部位，不以屏蔽丝检查替代。']
+P082 style='Normal' align=None text=''
+P083 style='Heading 2' align=None text='调整要求'
+P084 style='Normal' align=None text='确认测量基准、单位与产品型号后，将适用范围写入对应检测项。角度若输出有符号值，范围为−3°～+3°；若输出绝对值，应按其定义设置，不直接照搬负下限。'
+P085 style='Heading 1' align=None text='3  工位3外导体CCD-1检测'
+P086 style='Normal' align=CENTER (1) text=''
+P087 style='Caption' align=CENTER (1) text='图3  S21外导体CCD-1检测效果'
+P088 style='Normal' align=None text='检测外导体侧面压接状态、飞丝以及窗口内导体状态。画面显示检测结果，并叠加用于传统测量的边线。'
+T013 rows=4 cols=2
+    R0: ['检测项', '检测方式']
+    R1: ['飞丝', 'AI学习']
+    R2: ['压接不良', 'AI学习']
+    R3: ['导体有无', '传统算法']
+P089 style='Normal' align=None text=''
+P090 style='Heading 2' align=None text='技术说明'
+P091 style='Normal' align=None text='飞丝和压接不良采用AI学习。导体有无采用传统算法：两个“卡尺找线”分别抓取窗口处基准边和内导体对应边，“线到线夹角”工具输出两边的最小线距，再通过“四则运算”换算为显示尺寸。取边位置见本工位图解。'
+P092 style='Heading 2' align=None text='结果查看'
+P093 style='Normal' align=None text='图示飞丝数量为0、压接不良数量为0，“导体有无”显示测量值0.111，当前画面结果为OK。该项目通过测量值参与判定，调整时应找到“导体有无”对应参数。'
+P094 style='Heading 1' align=None text='工位3 传统导体有无取边图解'
+P095 style='Normal' align=None text=''
+P096 style='Caption' align=None text='图解4  工位3原图窗口局部，标线用于说明两处取边位置。'
+P097 style='Normal' align=None text='两个“卡尺找线”分别抓取A边与B边；“线到线夹角”工具输出最小线距；“四则运算”将最小线距×0.0087305，输出V1，形成“导体有无”的尺寸结果。'
+P098 style='Normal' align=None text='M配方为437、438 → 439 → 440；F配方为467、468 → 469 → 470。实际抓取边点和拟合线由当前配方运行获得，再按已确认的上下限判定。'
+P099 style='Heading 1' align=None text='4  工位4外导体CCD-2检测'
+P100 style='Normal' align=CENTER (1) text=''
+P101 style='Caption' align=CENTER (1) text='图4  S21外导体CCD-2检测效果'
+P102 style='Normal' align=None text='从另一视角检查外导体压接区域，补充观察飞丝及压接不良状态。'
+T014 rows=3 cols=2
+    R0: ['检测项', '检测方式']
+    R1: ['飞丝', 'AI学习']
+    R2: ['压接不良', 'AI学习']
+P103 style='Normal' align=None text=''
+P104 style='Heading 2' align=None text='技术说明'
+P105 style='Normal' align=None text='飞丝和压接不良均采用AI学习，分别显示检出数量，并按对应检测项设置进行判定。'
+P106 style='Heading 2' align=None text='结果查看'
+P107 style='Normal' align=None text='图示飞丝数量为0、压接不良数量为0，当前画面结果为OK。出现报警时，核对相应检测项及画面标记，检查实物对应的压接位置。'
+P108 style='Normal' align=None text='工位3与工位4使用不同视角，调参时应从发生报警的画面进入，不将一个画面的设置直接替代另一个画面的设置。'
+P109 style='Heading 1' align=None text='5  工位5同轴度CCD检测'
+P110 style='Normal' align=CENTER (1) text=''
+P111 style='Caption' align=CENTER (1) text='图5  S21同轴度CCD检测效果'
+P112 style='Normal' align=None text='检测内导体与外导体的中心位置关系，并判断导体是否存在。窗口标题为“同轴度CCD”，检测项名称为“同心度”和“导体有无”。'
+T015 rows=3 cols=2
+    R0: ['检测项', '检测方式']
+    R1: ['同心度', '传统算法']
+    R2: ['导体有无', '传统算法']
+P113 style='Normal' align=None text=''
+P114 style='Heading 2' align=None text='技术说明'
+P115 style='Normal' align=None text='同心度：通过模板定位，拟合外导体圆及内导体轮廓，获取两个中心点，计算中心点之间的距离，换算后与设定范围比较。'
+P116 style='Normal' align=None text='导体有无：在指定区域提取符合颜色条件的有效区域，根据区域数量判断导体是否存在。'
+P117 style='Heading 2' align=None text='结果查看'
+P118 style='Normal' align=None text='图示同心度数值为0.118，导体有无显示OK，当前画面结果为OK。工位5的导体有无与工位3采用不同的检测方法。'
+P119 style='Normal' align=None text='本工位为传统算法，不支持一键学习；参数通过“手动调参”调整。'
+P120 style='Heading 1' align=None text='工位5 传统同心度取边图解'
+P121 style='Normal' align=None text=''
+P122 style='Caption' align=None text='工位5原图局部及检测位置示意，保留原始成像内容。'
+P123 style='Normal' align=None text='定位并修正位置后，“卡尺找圆”沿外圈边缘拟合得到O1；“卡尺找椭圆”沿中心导体轮廓拟合得到O2。'
+P124 style='Normal' align=None text='344“点到点距离”计算O1与O2的中心距；345“四则运算”将距离×0.012后输出V1，形成“同心度”。本项测量中心偏移，不是两圈之间的单侧间隙。'
+P125 style='Heading 1' align=None text='工位5 传统导体有无区域图解'
+P126 style='Normal' align=None text=''
+P127 style='Caption' align=None text='工位5原图局部及检测位置示意，保留原始成像内容。'
+P128 style='Normal' align=None text='组合颜色识别在跟随后的指定ROI内提取符合颜色条件的区域，并根据最小面积要求保留有效区域。当前M配方由346条件2订阅601的Count，Count大于0判定有导体。'
+P129 style='Normal' align=None text='导体有无属于颜色区域数量判断，与同心度独立。传统算法不支持一键学习，参数通过对应画面下方“手动调参”调整。'
+P130 style='Heading 1' align=None text='工位3至5 检测位置与视觉名称'
+P131 style='Normal' align=CENTER (1) text=''
+P132 style='Caption' align=CENTER (1) text='外导体检查位置  Flysilk与SeamClose'
+P133 style='Normal' align=None text='对应工位3、4：“飞丝”与“压接不良”，均为AI学习。合格样件应无对应缺陷；数量型缺陷项目按0判定。'
+P134 style='Normal' align=CENTER (1) text=''
+P135 style='Caption' align=CENTER (1) text='窗口测量位置  L1与S2'
+P136 style='Normal' align=None text='对应工位3：“导体有无”，采用传统算法测量边距。确认表母端子要求为窗口可见端子先端、先端距离0～0.25 mm；须核对本项目测量基准后使用该范围。'
+P137 style='Normal' align=CENTER (1) text=''
+P138 style='Caption' align=CENTER (1) text='端面测量位置  内外导体中心偏移'
+P139 style='Normal' align=None text='对应工位5：“同心度”，采用传统算法计算中心距。确认表写±0.125 mm；确认其含义为中心偏移距离≤0.125 mm且输出单位为mm后，设下限0、上限0.125。'
+P140 style='Normal' align=None text='以上为确认表中的检测位置示意，视觉工位编号按本项目效果图对应。图中标记用于说明位置，不代表参考设备的相机布置。'
+P141 style='Heading 1' align=None text='工位3至5 检测要求与参数核对'
+T016 rows=6 cols=3
+    R0: ['检查内容', '确认表要求', '本项目对应与处理']
+    R1: ['母端子插入量', 'F77：从外导体窗口可见端子先端，先端距离≤0.25 mm，0 mm也可；I77：相机3或5。', '工位3“导体有无”为边距测量。需确认其测量基准与该距离一致后，才能使用0～0.25 mm。']
+    R2: ['同心度', 'H79：±0.125 mm；I79：相机4。', '现有截图为工位5“同轴度CCD”。相机编号需核对；中心距是非负值，需确认原表指标定义后设置。']
+    R3: ['外导体飞丝', 'F67：编组线无松散、无外露；AST确认栏空白。', '工位3、4有飞丝AI学习项目；该缺陷要求与模型覆盖范围需核对。']
+    R4: ['压接不良', '第二张表H8：压接状态检查。', '工位3、4显示“压接不良”。按当前检测区域及已验证的缺陷样件进行判定。']
+    R5: ['端面导体有无', '当前工位5截图显示；确认表未单列其限值。', '传统算法按颜色有效区域数量判定；不能替代母端子插入量的距离要求。']
+P142 style='Normal' align=None text=''
+P143 style='Heading 2' align=None text='同心度的设置说明'
+P144 style='Normal' align=None text='确认表使用“±0.125 mm”，当前方案计算两个中心点间距离。只有确认该标准表示中心偏移距离不大于0.125 mm，且输出已换算为mm后，才可按0～0.125 mm设置；不得把中心距误写成有正负方向的偏差。'
+P145 style='Heading 2' align=None text='编号与视角'
+P146 style='Normal' align=None text='本SOP工位1—5沿用用户提供的五张效果图顺序。确认表中的相机编号及第二张表的检验程序编号属于原表标识，不能直接当作本项目工位编号。应通过画面名称和实际检测对象核对。'
+P147 style='Heading 1' align=None text='6  手动调参入口'
+P148 style='Normal' align=CENTER (1) text=''
+P149 style='Caption' align=CENTER (1) text='图6  各检测画面下方的手动调参按钮'
+P150 style='Normal' align=None text='每个检测画面下方都有“手动调参”按钮，点击即可快速进入对应画面的参数调整窗口。图中红框和箭头标出了按钮位置。'
+P151 style='Heading 2' align=None text='操作步骤'
+P152 style='Normal' align=None text='1. 根据报警信息，找到对应工位及视角的检测画面。'
+P153 style='Normal' align=None text='2. 点击该画面下方的“手动调参”按钮。'
+P154 style='Normal' align=None text='3. 确认打开窗口所对应的画面和检测对象，找到与报警名称一致的检测项。'
+P155 style='Normal' align=None text='4. 查看该项的当前值、下限值和上限值，进入参数调整。'
+P156 style='Heading 2' align=None text='操作前确认'
+P157 style='Normal' align=None text='确认当前产品配方正确，并停止对应流程的运行。需要调参权限时，登录具备手动调参权限的账号后再操作。'
+P158 style='Normal' align=None text='同一工位的不同视角可能具有不同检测项和参数。应从实际报警画面进入调整，不凭窗口位置或相似名称选择其他检测项。'
+P159 style='Heading 1' align=None text='7  参数调整与保存'
+P160 style='Normal' align=CENTER (1) text=''
+P161 style='Caption' align=CENTER (1) text='图7  手动调参窗口及检测项参数表'
+P162 style='Normal' align=None text='打开手动调参窗口后，可查看各检测项的上下限。找到对应报警项，结合当前测量值和产品工艺要求进行调整。'
+T017 rows=7 cols=2
+    R0: ['字段', '说明']
+    R1: ['是否启用', '控制该检测项是否参与检测。']
+    R2: ['检测项', '当前参数对应的检查项目名称。']
+    R3: ['下限值／上限值', '该检测项允许的判定范围。']
+    R4: ['当前值', '本次检测得到的实际结果，供调整时核对。']
+    R5: ['补偿值', '对测量结果进行补偿，按确认的工艺要求设置。']
+    R6: ['数量型', '表示该项目按数量进行判定，例如飞丝数量。']
+P163 style='Normal' align=None text=''
+P164 style='Heading 2' align=None text='调整步骤'
+P165 style='Normal' align=None text='1. 按产品工艺要求修改下限值或上限值，确认下限不大于上限。'
+P166 style='Normal' align=None text='2. 点击“保存设置”，保存本次修改。'
+P167 style='Normal' align=None text='3. 重新检测，并使用合格及不合格样件确认判定结果。'
+P168 style='Normal' align=None text='不能仅为消除报警而扩大范围或关闭检测项。调整后应记录变更项目和参数，确认检测效果符合要求。'
+P169 style='Heading 1' align=None text='公差设定与验证要求'
+P170 style='Normal' align=None text='在对应检测画面点击“手动调参”，找到检测项，将确认的公差换算为下限值和上限值后保存。尺寸使用mm，角度使用°；数量型项目使用个数。'
+T018 rows=6 cols=4
+    R0: ['要求类型', '下限值', '上限值', '示例或处理']
+    R1: ['公称值±公差', '公称值−公差', '公称值＋公差', '套筒压接位置4.55±0.2 → 4.35～4.75。']
+    R2: ['直接给定范围', '范围最小值', '范围最大值', '芯线露出量0～0.75 → 0／0.75。']
+    R3: ['无缺陷的数量型项目', '0', '0', '飞丝、压接不良；启用相应数量型判定。']
+    R4: ['仅给上限', '按结果物理意义', '规定最大值', '非负中心距确认标准后，可设0～0.125。']
+    R5: ['严格大于某值', '按严格比较要求实现', '按已确认工艺', 'L1要求大于9.3；须验证等于9.3时判NG，不直接当作大于等于。']
+P171 style='Normal' align=None text=''
+P172 style='Heading 2' align=None text='设定前核对'
+P173 style='Normal' align=None text='核对检测位置、测量基准、单位和产品适用规格。表内问号、多个候选规格或与当前截图不一致的参数，先完成工艺确认，不自行选用其中一组。'
+P174 style='Heading 2' align=None text='设定后验证'
+P175 style='Normal' align=None text='点击“保存设置”，使用合格样件和不合格样件复检，并核对上下限边界的判定。补偿值用于测量修正，不能代替公差或用于放宽合格范围。记录修改前后数值及验证结果。'
+P176 style='Heading 1' align=None text='8  一键学习'
+P177 style='Normal' align=None text='一键学习仅支持AI学习项目，不支持传统算法。传统算法的参数需通过“手动调参”进行调整。'
+P178 style='Normal' align=None text='各检测画面下方设有“一键学习”按钮。使用时应确认所选画面、产品配方及AI学习对象一致。参数窗口中也可查看“一键学习”开关状态。'
+P179 style='Heading 2' align=None text='8.1  适用范围'
+T019 rows=8 cols=2
+    R0: ['项目类型', '一键学习支持情况']
+    R1: ['工位1的尺寸及AI飞丝项目', '支持AI学习项目']
+    R2: ['工位2的尺寸及AI飞丝项目', '支持AI学习项目']
+    R3: ['工位3、4的飞丝与压接不良', '支持AI学习项目']
+    R4: ['工位1的传统飞丝补充检查', '不支持，使用手动调参']
+    R5: ['工位2的角度及传统飞丝检查', '不支持，使用手动调参']
+    R6: ['工位3的传统导体有无检查', '不支持，使用手动调参']
+    R7: ['工位5的同心度、导体有无', '不支持，使用手动调参']
+P180 style='Normal' align=None text=''
+P181 style='Heading 2' align=None text='8.2  操作步骤'
+P182 style='Normal' align=None text='1. 确认当前产品配方正确，保存当前方案，并准备已确认合格且具有代表性的样件。'
+P183 style='Normal' align=None text='2. 待对应流程停止后，点击目标画面下方的“一键学习”；如弹出选择窗口，选择对应的AI学习对象。'
+P184 style='Normal' align=None text='3. 按现场采图流程提供学习样本，按当前设置完成所需学习次数，查看学习状态或完成提示。'
+P185 style='Normal' align=None text='4. 学习完成后，进入“手动调参”核对相关检测项的上下限，确认参数符合工艺要求。'
+P186 style='Normal' align=None text='5. 确认学习状态已结束，保存设置，并使用合格和不合格样件重新验证检测效果。'
+P187 style='Heading 2' align=None text='8.3  使用说明'
+P188 style='Normal' align=None text='一键学习结果不能直接代替产品工艺标准。学习样本应覆盖正常生产的合理变化，不将异常产品作为合格样本。含AI学习和传统算法的混合画面中，一键学习只作用于所选AI学习对象。'
+P189 style='Heading 1' align=None text='9  日常运行'
+P190 style='Heading 2' align=None text='9.1  开机与开始检测'
+P191 style='Normal' align=None text='1. 按机台规定顺序上电，检查工控机、相机、照明及PLC连接。'
+P192 style='Normal' align=None text='2. 启动视觉软件，等待方案及模型加载完成，检查有无异常提示。'
+P193 style='Normal' align=None text='3. 核对产品配方、工位和视角，确认检测画面与当前产品一致。'
+P194 style='Normal' align=None text='4. 使用已确认的合格和不合格样件进行点检，核对图像、判定及设备反馈。'
+P195 style='Normal' align=None text='5. 点检通过后启动检测，按设备生产触发流程运行；运行期间关注各画面的结果更新和报警。'
+P196 style='Heading 2' align=None text='9.2  OK与NG处理'
+P197 style='Normal' align=None text='OK表示当前启用项目满足所选配方的判定条件；NG表示存在不满足条件的项目。出现NG后，先查看报警工位、视角和检测项，检查实物，再判断是否需要进入手动调参。'
+P198 style='Normal' align=None text='图像缺失、定位失败、模型异常或结果未更新时，应先处理异常，不能将上一次的OK结果作为当前产品的判定。'
+P199 style='Heading 2' align=None text='9.3  停止与关机'
+P200 style='Normal' align=None text='1. 按机台要求停止自动生产，待当前工件检测完成。'
+P201 style='Normal' align=None text='2. 停止视觉检测，保存经确认的参数变更，并确认图像和日志写入完成。'
+P202 style='Normal' align=None text='3. 关闭视觉软件，再按规定顺序关闭Windows与设备电源。'
+P203 style='Heading 1' align=None text='10  异常处理与日常维护'
+T020 rows=9 cols=2
+    R0: ['现象', '处理方法']
+    R1: ['相机无图像或画面不更新', '检查相机供电、网线和触发状态，核对工位与图像来源，查看运行日志。']
+    R2: ['尺寸或角度报警', '核对产品配方、实物及成像状态；确认需要调整后，进入对应画面的手动调参，修改上下限并保存验证。']
+    R3: ['飞丝或压接不良报警', '根据画面标记检查实物，保留原图和效果图；复检按现场质量流程执行。']
+    R4: ['手动调参无法打开', '确认对应流程已停止，账号具备调参权限，当前方案与画面绑定有效。']
+    R5: ['一键学习无法开启', '确认所选项目属于AI学习，方案已保存，流程已停止，学习对象及配置有效。']
+    R6: ['PLC无响应或无结果反馈', '查看通信日志，检查供电、网线及配置，由工程人员核对触发与反馈流程。']
+    R7: ['模型加载失败', '检查模型和配置路径及配套运行环境，恢复匹配版本后重新点检。']
+    R8: ['图像无法保存', '检查保存路径、写入权限及剩余磁盘空间，按保存要求归档历史图片。']
+P204 style='Normal' align=None text=''
+P205 style='Heading 2' align=None text='图像与日志查询'
+P206 style='Normal' align=None text='通过生产方案配置的存图目录，按产品、工位、时间和OK/NG查找原图及效果图。运行日志可在软件日志界面及相应日志目录查询。提交异常时同时提供发生时间、产品、工位、图像和日志。'
+P207 style='Heading 2' align=None text='日常维护'
+P208 style='Normal' align=None text='每班检查镜头、棱镜和照明表面的清洁情况，检查相机与夹具是否松动，并确认磁盘剩余空间。清洁或调整光学部件后，重新点检。'
+P209 style='Normal' align=None text='参数修改前备份已验证的方案及模型配置。恢复备份后，核对产品、检测项、上下限和设备对应关系，并验证各工位的检测结果与反馈。'
+P210 style='Heading 2' align=None text='作业记录'
+P211 style='Normal' align=None text='记录日期、产品配方、操作人员、点检结果及异常处理情况。参数变更应记录工位、检测项、修改前后数值、变更原因及验证结果。'
+P212 style='Normal' align=None text=''
+P213 style='Normal' align=None text=''
+--- sectPr ---
+
+=== 样式 ===
+Normal PARAGRAPH (1) 宋体 133350
+Heading 1 PARAGRAPH (1) 宋体 228600
+Heading 2 PARAGRAPH (1) 宋体 152400
+Heading 3 PARAGRAPH (1) 宋体 None
+Title PARAGRAPH (1) 宋体 342900
+Table Grid TABLE (3) None None
+List Paragraph PARAGRAPH (1) None None
+
+=== 页眉页脚 ===
+0 footer ['TDJS-Vision  |  FAKRA视觉检测  |  ']

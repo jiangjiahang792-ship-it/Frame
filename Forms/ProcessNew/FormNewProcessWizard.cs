@@ -147,7 +147,13 @@ namespace TDJS_Vision.Forms.ProcessNew
 
             if (node.Tag is NodeType nodeType && nodeType != NodeType.UNKNOWN)
             {
-                node.Text = NodeDisplayText.GetTypeName(nodeType);
+                // 4棱镜节点复用AI结果契约，但必须保留独立工具箱名称；否则会被AITD统一翻译成“目标分类”。
+                if (nodeType == NodeType.AITD && node.Text.StartsWith("4棱镜检测端子", StringComparison.Ordinal))
+                    node.Text = LanguageManager.T("4棱镜检测端子");
+                else if (nodeType == NodeType.AITD && node.Text.StartsWith("四棱镜剥皮", StringComparison.Ordinal))
+                    node.Text = LanguageManager.T("四棱镜剥皮");
+                else
+                    node.Text = NodeDisplayText.GetTypeName(nodeType);
             }
             else
             {

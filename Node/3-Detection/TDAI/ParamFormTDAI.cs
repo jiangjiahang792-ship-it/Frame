@@ -24,6 +24,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
 {
     public partial class ParamFormTDAI : FormBase, INodeParamForm
     {
+        /// <summary>当前四棱镜专用节点类别；普通目标分类为空。</summary>
+        private readonly FourPrismNodeKind _fourPrismNodeKind;
+
+        /// <summary>当前是否为任一四棱镜专用节点。</summary>
+        private bool IsFourPrismNode => _fourPrismNodeKind != FourPrismNodeKind.None;
         private NodeBase _node;
         AIInputInfo aIInputInfo;
         /// <summary>
@@ -63,9 +68,23 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         /// </summary>
         private const int ModelLoadRetryCount = 2;
 
-        public ParamFormTDAI()
+        public ParamFormTDAI() : this((string)null)
+        {
+        }
+
+        /// <summary>兼容既有调用方式创建4棱镜端子参数窗体。</summary>
+        /// <param name="isFourPrismTerminal">是否为4棱镜检测端子节点。</param>
+        public ParamFormTDAI(bool isFourPrismTerminal) : this(isFourPrismTerminal ? "4棱镜检测端子" : null)
+        {
+        }
+
+        /// <summary>创建AI参数窗体，并根据工具箱节点名称切换四棱镜专用模式。</summary>
+        /// <param name="nodeName">节点名称；普通目标分类可为空。</param>
+        public ParamFormTDAI(string nodeName)
         {
             InitializeComponent();
+            _fourPrismNodeKind = GetFourPrismNodeKind(nodeName);
+            ApplyFourPrismFormMode();
             SolRunParamControl.RefreshParamView += SolRunParamControl_RefreshParamView;
             ParseCommon.CloseAutoStudyEvent += ParamFormTDAI_CloseAutoStudyEvent;
             Shown += ParamFormTDAI_Shown;
@@ -248,6 +267,17 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 _roiRegions = CloneRoiRegions(param.RoiRegions);
                 RefreshRoiEditLinkText();
 
+                if (IsFourPrismNode)
+                {
+                    param.IsFixed = true;
+                    param.CurDetectItemName = string.IsNullOrWhiteSpace(param.CurDetectItemName)
+                        ? BuildFourPrismConfigurationName() : param.CurDetectItemName;
+                    param.DetectItemName1 = param.CurDetectItemName;
+                    List<DetectItemInfo> fixedItems = GetOrCreateFourPrismDetectItems(param);
+                    Solution.Instance.DetectItemDic[param.CurDetectItemName] = fixedItems;
+                    comboBoxDetectConfig1.Text = param.CurDetectItemName;
+                }
+
                 SetComboBoxToEnumValue<ModelName>(comboBoxModelName, param.ModelName);
                 uiSwitch_Learning.Active = param.IsAutoStudy;
                 if(!string.IsNullOrEmpty(param.ConfigPath) && File.Exists(param.ConfigPath))
@@ -287,6 +317,10 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 enumString = "AST-工位2模型";
             else if (enumValue is ModelName && enumString == nameof(ModelName.AST_工位3模型))
                 enumString = "AST-工位3模型";
+            else if (enumValue is ModelName && enumString == nameof(ModelName.四棱镜检测端子模型))
+                enumString = "4棱镜检测端子";
+            else if (enumValue is ModelName && enumString == nameof(ModelName.四棱镜剥皮模型))
+                enumString = "四棱镜剥皮";
 
             for (int i = 0; i < comboBox.Items.Count; i++)
             {
@@ -336,10 +370,10 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 if (string.IsNullOrEmpty(nodeSubscription1.GetText1())
                 || string.IsNullOrEmpty(nodeSubscription1.GetText2())
                 || string.IsNullOrEmpty(textBoxConfigPath.Text)
-                || (radioButton1.Checked && string.IsNullOrEmpty(comboBoxDetectConfig1.Text))
-                || (radioButton2.Checked && string.IsNullOrEmpty(comboBoxDevice.Text))
-                || (radioButton2.Checked && comboBoxDevice.Text == "[未设置]")
-                || (radioButton2.Checked && string.IsNullOrEmpty(comboBoxDetectConfig2.Text))
+                || (!IsFourPrismNode && radioButton1.Checked && string.IsNullOrEmpty(comboBoxDetectConfig1.Text))
+                || (!IsFourPrismNode && radioButton2.Checked && string.IsNullOrEmpty(comboBoxDevice.Text))
+                || (!IsFourPrismNode && radioButton2.Checked && comboBoxDevice.Text == "[未设置]")
+                || (!IsFourPrismNode && radioButton2.Checked && string.IsNullOrEmpty(comboBoxDetectConfig2.Text))
                 || string.IsNullOrEmpty(textBox_StudyNum.Text)
                 || string.IsNullOrEmpty(textBox_Scale.Text)
                 )
@@ -377,12 +411,32 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 nodeParamTDAI.RoiEnable = uiSwitch_RoiEnable.Active;
                 nodeParamTDAI.RoiRegions = CloneRoiRegions(_roiRegions);
 
+                if (IsFourPrismNode)
+                {
+                    if (nodeParamTDAI.RoiRegions.Count != 4)
+                        throw new Exception("四棱镜节点必须按顺序绘制正面、背面、侧面1、侧面2共四个ROI。");
+                    nodeParamTDAI.ModelName = _fourPrismNodeKind == FourPrismNodeKind.Strip
+                        ? ModelName.四棱镜剥皮模型 : ModelName.四棱镜检测端子模型;
+                    nodeParamTDAI.IsFixed = true;
+                    nodeParamTDAI.CurDetectItemName = BuildFourPrismConfigurationName();
+                    nodeParamTDAI.DetectItemName1 = nodeParamTDAI.CurDetectItemName;
+                    CopyFourPrismDetectItems(Params as NodeParamTDAI, nodeParamTDAI);
+                    Solution.Instance.DetectItemDic[nodeParamTDAI.CurDetectItemName] =
+                        GetOrCreateFourPrismDetectItems(nodeParamTDAI);
+                }
+
                 if (nodeParamTDAI.RoiEnable && (nodeParamTDAI.RoiRegions == null || nodeParamTDAI.RoiRegions.Count == 0))
                     throw new Exception("启用ROI后请先点击“绘制检测区域”并至少绘制一个ROI。");
 
                 // 设置模型解析的名称
                 switch (comboBoxModelName.Text)
                 {
+                    case "4棱镜检测端子":
+                        nodeParamTDAI.ModelName = ModelName.四棱镜检测端子模型;
+                        break;
+                    case "四棱镜剥皮":
+                        nodeParamTDAI.ModelName = ModelName.四棱镜剥皮模型;
+                        break;
                     case "勒刚端子侧面15类OBB模型":
                         nodeParamTDAI.ModelName = ModelName.勒刚端子侧面15类OBB模型;
                         break;
@@ -698,7 +752,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             try
             {
                 using (Bitmap bitmap = await GetCurrentRoiBitmapAsync())
-                using (ParamFormTDAIRoiEditor editor = new ParamFormTDAIRoiEditor(bitmap, _roiRegions, GetCurrentRoiBitmapAsync))
+                using (ParamFormTDAIRoiEditor editor = new ParamFormTDAIRoiEditor(
+                    bitmap, _roiRegions, GetCurrentRoiBitmapAsync, IsFourPrismNode))
                 {
                     if (editor.ShowDialog(this) == DialogResult.OK)
                     {
@@ -766,6 +821,120 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             return regions == null
                 ? new List<TDAIRoiRegion>()
                 : regions.Where(region => region != null).Select(region => region.Clone()).ToList();
+        }
+
+        /// <summary>切换为4棱镜专用界面，只保留AI文件、输入图像和四面ROI相关设置。</summary>
+        private void ApplyFourPrismFormMode()
+        {
+            if (!IsFourPrismNode)
+                return;
+
+            string displayName = _fourPrismNodeKind == FourPrismNodeKind.Strip ? "四棱镜剥皮" : "4棱镜检测端子";
+            Text = displayName + "参数设置";
+            comboBoxModelName.Items.Clear();
+            comboBoxModelName.Items.Add(displayName);
+            comboBoxModelName.SelectedIndex = 0;
+            comboBoxModelName.Enabled = false;
+            radioButton1.Checked = true;
+            radioButton1.Enabled = false;
+            radioButton2.Visible = false;
+            comboBoxDetectConfig1.Enabled = false;
+            comboBoxDetectConfig1.Text = BuildFourPrismConfigurationName();
+            comboBoxDevice.Visible = false;
+            comboBoxDetectConfig2.Visible = false;
+            label6.Visible = false;
+            label7.Visible = false;
+            label8.Visible = false;
+            linkLabel1.Visible = false;
+            uiSwitch_RoiEnable.Active = true;
+            uiSwitch_RoiEnable.Enabled = false;
+            label5.Text = "检测项配置（固定十二项）";
+        }
+
+        /// <summary>根据节点名称识别四棱镜专用业务类型。</summary>
+        private static FourPrismNodeKind GetFourPrismNodeKind(string nodeName)
+        {
+            if (nodeName != null && nodeName.StartsWith("四棱镜剥皮", StringComparison.Ordinal))
+                return FourPrismNodeKind.Strip;
+            if (nodeName != null && nodeName.StartsWith("4棱镜检测端子", StringComparison.Ordinal))
+                return FourPrismNodeKind.Terminal;
+            return FourPrismNodeKind.None;
+        }
+
+        /// <summary>取得当前四棱镜节点的固定检测项，并以方案中手动调参后的配置为优先数据源。</summary>
+        /// <param name="param">需要同步检测项的四棱镜节点参数。</param>
+        /// <returns>当前有效的固定检测项列表。</returns>
+        private List<DetectItemInfo> GetOrCreateFourPrismDetectItems(NodeParamTDAI param)
+        {
+            string configurationName = param?.CurDetectItemName;
+            if (!string.IsNullOrWhiteSpace(configurationName) &&
+                Solution.Instance.DetectItemDic != null &&
+                Solution.Instance.DetectItemDic.TryGetValue(configurationName, out List<DetectItemInfo> tunedItems) &&
+                tunedItems != null && tunedItems.Count > 0)
+            {
+                // 手动调参保存时会替换字典中的列表，因此这里必须把最新列表同步回节点参数，
+                // 不能再用节点持有的旧列表覆盖已经保存的上下限。
+                SetFourPrismDetectItems(param, tunedItems);
+                return tunedItems;
+            }
+
+            if (_fourPrismNodeKind == FourPrismNodeKind.Strip)
+            {
+                if (param.FourPrismStripDetectItems == null || param.FourPrismStripDetectItems.Count == 0)
+                    param.FourPrismStripDetectItems = FourPrismStripParse.CreateDefaultDetectItems();
+                return param.FourPrismStripDetectItems;
+            }
+
+            if (param.FourPrismDetectItems == null || param.FourPrismDetectItems.Count == 0)
+                param.FourPrismDetectItems = FourPrismTerminalParse.CreateDefaultDetectItems();
+            return param.FourPrismDetectItems;
+        }
+
+        /// <summary>把当前有效检测项列表同步到对应的四棱镜节点持久化字段。</summary>
+        /// <param name="param">需要同步的节点参数。</param>
+        /// <param name="detectItems">手动调参后的当前检测项列表。</param>
+        private void SetFourPrismDetectItems(NodeParamTDAI param, List<DetectItemInfo> detectItems)
+        {
+            if (_fourPrismNodeKind == FourPrismNodeKind.Strip)
+                param.FourPrismStripDetectItems = detectItems;
+            else
+                param.FourPrismDetectItems = detectItems;
+        }
+
+        /// <summary>保存参数时继承旧参数中的手动调参结果，避免重置上下限。</summary>
+        private void CopyFourPrismDetectItems(NodeParamTDAI source, NodeParamTDAI target)
+        {
+            if (_fourPrismNodeKind == FourPrismNodeKind.Strip)
+            {
+                target.FourPrismStripDetectItems = source?.FourPrismStripDetectItems != null &&
+                    source.FourPrismStripDetectItems.Count > 0
+                    ? source.FourPrismStripDetectItems
+                    : FourPrismStripParse.CreateDefaultDetectItems();
+                return;
+            }
+
+            target.FourPrismDetectItems = source?.FourPrismDetectItems != null && source.FourPrismDetectItems.Count > 0
+                ? source.FourPrismDetectItems
+                : FourPrismTerminalParse.CreateDefaultDetectItems();
+        }
+
+        /// <summary>生成节点独立的固定检测项配置名，避免多个节点互相覆盖当前值。</summary>
+        private string BuildFourPrismConfigurationName()
+        {
+            int nodeId = _node == null ? 0 : _node.ID;
+            string prefix = _fourPrismNodeKind == FourPrismNodeKind.Strip ? "四棱镜剥皮" : "4棱镜检测端子";
+            return $"{prefix}_{nodeId}";
+        }
+
+        /// <summary>四棱镜专用参数窗体的业务类别。</summary>
+        private enum FourPrismNodeKind
+        {
+            /// <summary>普通目标分类节点。</summary>
+            None,
+            /// <summary>四棱镜检测端子节点。</summary>
+            Terminal,
+            /// <summary>四棱镜剥皮节点。</summary>
+            Strip
         }
 
         /// <summary>

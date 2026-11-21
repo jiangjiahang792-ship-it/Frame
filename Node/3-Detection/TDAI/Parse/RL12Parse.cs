@@ -159,13 +159,24 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         break;
                     case "前铆脚露线芯宽度":
                     case "DetectItem.FrontRivetCoreHeight":
+                    case "DetectItem.FrontRivetCoreWidth":
                         extractValueFunc = r => r.ClassId == 0 ? r.Box.Height.ToString("F2") : null;
+                        break;
+                    case "DetectItem.FrontRivetCoreArea":
+                        extractValueFunc = r => r.ClassId == 0 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
                     case "DetectItem.FrontRivetArea":
                         extractValueFunc = r => r.ClassId == 1 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
                     case "DetectItem.BackRivetCoreLength":
                         extractValueFunc = r => r.ClassId == 2 ? r.Box.Width.ToString("F2") : null;
+                        break;
+                    case "DetectItem.BackRivetCoreHeight":
+                    case "DetectItem.BackRivetCoreWidth":
+                        extractValueFunc = r => r.ClassId == 2 ? r.Box.Height.ToString("F2") : null;
+                        break;
+                    case "DetectItem.BackRivetCoreArea":
+                        extractValueFunc = r => r.ClassId == 2 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
                     case "DetectItem.BackRivetArea":
                         extractValueFunc = r => r.ClassId == 4 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
@@ -183,6 +194,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         extractValueFunc = r => r.ClassId == 2 ? "1" : null;
                         break;
                     case "DetectItem.ForwardWaterproofPlugArea":
+                    case "DetectItem.WaterproofPlugArea":
+                    case "DetectItem.FourPrismStripWaterproofPlugArea":
                         extractValueFunc = r => r.ClassId == 5 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
                     case "DetectItem.FlyingWire":
@@ -204,6 +217,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         break;
 
                     case "DetectItem.BiteGlueLength":
+                    case "DetectItem.BiteGlueRatio":
                         extractValueFunc = r =>
                         {
                             // 咬胶长度由后铆脚右边缘与后铆脚露线芯左边缘之间的水平距离计算。
@@ -225,6 +239,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         extractValueFunc = r => r.ClassId == 7 ? r.Box.Height.ToString("F2") : null;
                         break;
 
+                    case "DetectItem.FourPrismStripCoreLength":
+                        extractValueFunc = r => r.ClassId == 7 ? r.Box.Width.ToString("F2") : null;
+                        break;
+
+                    case "DetectItem.FourPrismStripCoreWidth":
+                        extractValueFunc = r => r.ClassId == 7 ? r.Box.Height.ToString("F2") : null;
+                        break;
+
                     case "DetectItem.CoreCount":
                         extractValueFunc = r => r.ClassId == 7 ? "1" : null;
                         break;
@@ -240,6 +262,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     case "胶皮宽度":
                         // only_rubber 为类别6，取模型框的水平宽度，后续统一按比例换算。
                         extractValueFunc = r => r.ClassId == 6 ? r.Box.Width.ToString("F2") : null;
+                        break;
+
+                    case "DetectItem.FourPrismStripRubberLength":
+                        extractValueFunc = r => r.ClassId == 6 ? r.Box.Width.ToString("F2") : null;
+                        break;
+
+                    case "DetectItem.FourPrismStripRubberWidth":
+                        extractValueFunc = r => r.ClassId == 6 ? r.Box.Height.ToString("F2") : null;
                         break;
 
                     case "胶皮高度":
@@ -366,7 +396,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         // 默认绘制模型自身检测框；咬胶长度改为绘制两个测量边之间的实际区域。
                         Rect measurementRect = result.Box;
 
-                        if (itemName == "DetectItem.BiteGlueLength")
+                        if (itemName == "DetectItem.BiteGlueLength" || itemName == "DetectItem.BiteGlueRatio")
                         {
                             // 多组端子时按水平方向最近的后铆脚配对，避免使用其它端子的依赖框。
                             Rect? behindFoot = valuePairs
@@ -377,6 +407,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                             if (behindFoot.HasValue)
                             {
                                 value = Math.Abs(behindFoot.Value.Right - result.Box.Left);
+                                if (itemName == "DetectItem.BiteGlueRatio")
+                                    value = behindFoot.Value.Width > 0 ? value * 100F / behindFoot.Value.Width : 0F;
                                 rawValue = value.ToString("F2");
                                 measurementRect = 创建咬胶测量区域(behindFoot.Value, result.Box);
                             }

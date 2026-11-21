@@ -23,24 +23,42 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         /// </summary>
         private readonly Func<Task<Bitmap>> _currentImageProvider;
 
+        /// <summary>是否启用4棱镜四面编辑模式。</summary>
+        private readonly bool _isFourPrismMode;
+
+        /// <summary>当前预览源图，独立持有以支持反复调整角度。</summary>
+        private Bitmap _previewSourceImage;
+
         /// <summary>
         /// 初始化 AI检测 ROI 绘制窗口。
         /// </summary>
         /// <param name="sourceImage">用于绘制 ROI 的源图像。</param>
         /// <param name="roiRegions">已经保存的 ROI 区域。</param>
         /// <param name="currentImageProvider">手动获取当前图像的异步委托。</param>
-        public ParamFormTDAIRoiEditor(Bitmap sourceImage, IEnumerable<TDAIRoiRegion> roiRegions, Func<Task<Bitmap>> currentImageProvider)
+        public ParamFormTDAIRoiEditor(Bitmap sourceImage, IEnumerable<TDAIRoiRegion> roiRegions,
+            Func<Task<Bitmap>> currentImageProvider, bool isFourPrismMode = false)
         {
             InitializeComponent();
             _currentImageProvider = currentImageProvider;
+            _isFourPrismMode = isFourPrismMode;
             showImageControl1.EnableRectangleRoiDrawing = true;
             showImageControl1.RoiColor = Color.Lime;
             showImageControl1.SetBuiltInMenuVisible(true);
 
             if (sourceImage != null)
+            {
                 showImageControl1.SetImage(new Bitmap(sourceImage));
+                _previewSourceImage = new Bitmap(sourceImage);
+            }
 
             LoadRoiRegions(roiRegions);
+            panelFourPrismPreview.Visible = _isFourPrismMode;
+            if (_isFourPrismMode)
+            {
+                Text = "4棱镜四面ROI与旋转预览";
+                labelPrompt.Text = "请依次绘制4个矩形：正面、背面、侧面1、侧面2；设置各面旋转角度后点击“预览四面”。";
+                LoadRotationAngles(roiRegions);
+            }
         }
 
         /// <summary>
@@ -56,6 +74,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         {
             base.OnShown(e);
             showImageControl1.Focus();
+        }
+
+        /// <summary>窗体关闭时释放四面预览使用的GDI资源。</summary>
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            _previewSourceImage?.Dispose();
+            _previewSourceImage = null;
+            DisposePreviewImages();
+            base.OnFormClosed(e);
         }
 
         /// <summary>
@@ -113,6 +140,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                     throw new Exception("当前图像为空。");
 
                 showImageControl1.SetImage(bitmap);
+                _previewSourceImage?.Dispose();
+                _previewSourceImage = new Bitmap(bitmap);
                 bitmap = null;
                 showImageControl1.ShowFit();
                 showImageControl1.Focus();
@@ -136,6 +165,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         private void buttonConfirm_Click(object sender, EventArgs e)
         {
             RoiRegions = ReadRoiRegions();
+            if (_isFourPrismMode && RoiRegions.Count != 4)
+            {
+                MessageBoxTD.Show("必须按顺序绘制正面、背面、侧面1、侧面2共四个ROI。当前有效ROI数量：" + RoiRegions.Count);
+                return;
+            }
             DialogResult = DialogResult.OK;
             Close();
         }
@@ -164,12 +198,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 var info = infos[i];
                 var region = new TDAIRoiRegion
                 {
-                    Name = "ROI" + (i + 1),
+                    Name = _isFourPrismMode ? GetFaceName(i) : "ROI" + (i + 1),
                     CenterX = info.Column,
                     CenterY = info.Row,
                     Width = info.Length1 * 2F,
                     Height = info.Length2 * 2F,
-                    Angle = (float)(info.Phi * 180.0 / Math.PI)
+                    Angle = _isFourPrismMode ? 0F : (float)(info.Phi * 180.0 / Math.PI),
+                    RotationAngle = _isFourPrismMode ? (float)GetRotationControl(i).Value : 0F
                 };
 
                 if (IsValidRegion(region))
@@ -180,6 +215,91 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 MessageBoxTD.Show("绘制的 ROI 区域过小，已自动忽略。");
 
             return regions;
+        }
+
+        /// <summary>按当前ROI和角度生成四面截取预览。</summary>
+        private void buttonPreviewFaces_Click(object sender, EventArgs e)
+        {
+            List<TDAIRoiRegion> regions = ReadRoiRegions();
+            if (_previewSourceImage == null || regions.Count != 4)
+            {
+                MessageBoxTD.Show("请先获取图像并绘制四个有效ROI。当前有效ROI数量：" + regions.Count);
+                return;
+            }
+
+            DisposePreviewImages();
+            for (int i = 0; i < 4; i++)
+                GetPreviewBox(i).Image = CreateFacePreview(_previewSourceImage, regions[i]);
+        }
+
+        /// <summary>恢复已保存的四面旋转角度。</summary>
+        private void LoadRotationAngles(IEnumerable<TDAIRoiRegion> regions)
+        {
+            if (regions == null)
+                return;
+            int index = 0;
+            foreach (TDAIRoiRegion region in regions.Where(item => item != null).Take(4))
+                GetRotationControl(index++).Value = ClampDecimal((decimal)region.RotationAngle, -180M, 180M);
+        }
+
+        /// <summary>从源图裁剪ROI并围绕中心旋转，预览尺寸与推理输入保持一致。</summary>
+        private static Bitmap CreateFacePreview(Bitmap source, TDAIRoiRegion region)
+        {
+            Rectangle bounds = Rectangle.Round(new RectangleF(
+                region.CenterX - region.Width / 2F, region.CenterY - region.Height / 2F,
+                region.Width, region.Height));
+            bounds.Intersect(new Rectangle(Point.Empty, source.Size));
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                return new Bitmap(1, 1);
+
+            var result = new Bitmap(bounds.Width, bounds.Height);
+            using (Graphics graphics = Graphics.FromImage(result))
+            {
+                graphics.Clear(Color.Black);
+                graphics.TranslateTransform(result.Width / 2F, result.Height / 2F);
+                graphics.RotateTransform(region.RotationAngle);
+                graphics.TranslateTransform(-result.Width / 2F, -result.Height / 2F);
+                graphics.DrawImage(source, new Rectangle(0, 0, result.Width, result.Height), bounds, GraphicsUnit.Pixel);
+            }
+            return result;
+        }
+
+        /// <summary>获取指定面的中文名称。</summary>
+        private static string GetFaceName(int index)
+        {
+            string[] names = { "正面", "背面", "侧面1", "侧面2" };
+            return index >= 0 && index < names.Length ? names[index] : "未知面";
+        }
+
+        /// <summary>获取指定面的角度控件。</summary>
+        private NumericUpDown GetRotationControl(int index)
+        {
+            NumericUpDown[] controls = { numericFrontAngle, numericBackAngle, numericSide1Angle, numericSide2Angle };
+            return controls[Math.Max(0, Math.Min(controls.Length - 1, index))];
+        }
+
+        /// <summary>获取指定面的预览框。</summary>
+        private PictureBox GetPreviewBox(int index)
+        {
+            PictureBox[] controls = { pictureFront, pictureBack, pictureSide1, pictureSide2 };
+            return controls[Math.Max(0, Math.Min(controls.Length - 1, index))];
+        }
+
+        /// <summary>释放上次四面预览图，避免反复预览导致GDI对象泄漏。</summary>
+        private void DisposePreviewImages()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Image image = GetPreviewBox(i).Image;
+                GetPreviewBox(i).Image = null;
+                image?.Dispose();
+            }
+        }
+
+        /// <summary>把数值限制在角度控件允许的范围内。</summary>
+        private static decimal ClampDecimal(decimal value, decimal minimum, decimal maximum)
+        {
+            return Math.Max(minimum, Math.Min(maximum, value));
         }
 
         /// <summary>

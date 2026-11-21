@@ -22,6 +22,8 @@
     <Node Text="深度学习" ImageName="检测识别" Tag="UNKNOWN" SelectedImageName="检测识别">
       <Nodes>
         <Node Text="目标分类" ImageName="AI检测" Tag="AITD" SelectedImageName="AI检测" />
+        <Node Text="4棱镜检测端子" ImageName="AI检测" Tag="AITD" SelectedImageName="AI检测" />
+        <Node Text="四棱镜剥皮" ImageName="AI检测" Tag="AITD" SelectedImageName="AI检测" />
         <Node Text="无监督检测" ImageName="AI检测" Tag="UnsupervisedDetection" SelectedImageName="AI检测" />
         <Node Text="大模型调用" ImageName="AI检测" Tag="LargeModelDetection" SelectedImageName="AI检测" />
       </Nodes>

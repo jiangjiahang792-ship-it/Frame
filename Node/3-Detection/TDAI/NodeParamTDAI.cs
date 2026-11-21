@@ -70,6 +70,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
 
     public class NodeParamTDAI : INodeParam
     {
+        /// <summary>4棱镜检测端子的固定检测项；该节点不依赖外部检测项文件。</summary>
+        public List<DetectItemInfo> FourPrismDetectItems { get; set; } = new List<DetectItemInfo>();
+
+        /// <summary>四棱镜剥皮节点的固定检测项；该节点不依赖外部检测项文件。</summary>
+        public List<DetectItemInfo> FourPrismStripDetectItems { get; set; } = new List<DetectItemInfo>();
+
+        /// <summary>4棱镜各面从旋转后图像映射回原图的仿射矩阵，仅供单次运行使用。</summary>
+        [JsonIgnore]
+        public List<double[]> FourPrismInverseTransforms { get; set; } = new List<double[]>();
         /// <summary>通信读取配置，旧方案缺少该字段时使用无符号整数。</summary>
         public TDAIReadOptions CommunicationReadOptions { get; set; } = new TDAIReadOptions();
         /// <summary>
@@ -254,6 +263,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         /// </summary>
         public float Angle { get; set; }
 
+        /// <summary>ROI 截取后送入模型前的顺时针旋转角度，单位为度。</summary>
+        public float RotationAngle { get; set; }
+
         /// <summary>
         /// 创建当前 ROI 参数的独立副本。
         /// </summary>
@@ -267,7 +279,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 CenterY = CenterY,
                 Width = Width,
                 Height = Height,
-                Angle = Angle
+                Angle = Angle,
+                RotationAngle = RotationAngle
             };
         }
     }
@@ -316,5 +329,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         宏晟端子12类模型,
         /// <summary>半导体晶圆单类旋转框检测模型，输入尺寸为1024，类别0为black_square。</summary>
         半导体晶圆检测模型,
+        /// <summary>4棱镜端子四面目标检测模型，类别定义与RL十二类模型一致。</summary>
+        四棱镜检测端子模型,
+        /// <summary>四棱镜剥皮四面目标检测模型。</summary>
+        四棱镜剥皮模型,
     }
 }

@@ -287,15 +287,46 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                 PointF point = new PointF(vertex.X, vertex.Y);
                 if (correction != null)
                 {
-                    // ROI保存的是绘制图像坐标，先还原到公共基准，再变换到本次目标，避免重复叠加绘制时的偏移。
+                    // Blob检测范围属于固定尺寸的工艺参数，只跟随目标平移和旋转，不能因模板匹配尺度波动而改变大小。
+                    // ROI保存的是绘制图像坐标，先按刚性变换还原到公共基准，再变换到本次目标。
                     if (param.RegionCorrectionReference != null)
-                        point = param.RegionCorrectionReference.InverseTransformPoint(point.X, point.Y);
-                    point = correction.TransformPoint(point.X, point.Y);
+                        point = TransformPointWithoutScale(point, param.RegionCorrectionReference, true);
+                    point = TransformPointWithoutScale(point, correction, false);
                 }
                 points.Add(point);
             }
 
             return points;
+        }
+
+        /// <summary>
+        /// 使用只包含平移和旋转的刚性变换转换ROI顶点，始终忽略位置修正中的横纵尺度。
+        /// </summary>
+        /// <param name="point">待转换的ROI顶点。</param>
+        /// <param name="correction">有效的位置修正信息。</param>
+        /// <param name="inverse">为真时从当前坐标逆变换到基准坐标，否则从基准坐标变换到当前坐标。</param>
+        /// <returns>转换后的ROI顶点，顶点间距离保持不变。</returns>
+        private static PointF TransformPointWithoutScale(PointF point, PositionCorrectionInfo correction, bool inverse)
+        {
+            PositionCorrectionHelper.EnsureValid(correction);
+            double radians = correction.DeltaAngle * Math.PI / 180.0;
+            double cos = Math.Cos(radians);
+            double sin = Math.Sin(radians);
+
+            if (inverse)
+            {
+                double localX = point.X - correction.CurrentX;
+                double localY = point.Y - correction.CurrentY;
+                return new PointF(
+                    (float)(correction.BaseX + localX * cos + localY * sin),
+                    (float)(correction.BaseY - localX * sin + localY * cos));
+            }
+
+            double baseLocalX = point.X - correction.BaseX;
+            double baseLocalY = point.Y - correction.BaseY;
+            return new PointF(
+                (float)(correction.CurrentX + baseLocalX * cos - baseLocalY * sin),
+                (float)(correction.CurrentY + baseLocalX * sin + baseLocalY * cos));
         }
 
         /// <summary>

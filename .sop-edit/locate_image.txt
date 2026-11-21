@@ -1,0 +1,6 @@
+caption index 79 text 检测位置图  内导体压接后的尺寸位置检测位置图  内导体压接后的尺寸位置检测位置图  内导体压接后的尺寸位置
+figure paragraph index 78
+rId rId16
+partname /word/media/image10.png content_type image/png bytes 51482
+image size (778, 500) mode RGB format PNG
+saved D:\MyCode\PublicWook\TDJS-Vision\.sop-edit\extracted\inner_conductor.png

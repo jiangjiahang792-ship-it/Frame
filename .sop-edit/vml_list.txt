@@ -1,0 +1,97 @@
+P19: ''
+  pict0: groups=1
+    group style: height:297.55pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 10
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:0;top:0;height:620;width:482;' from=None to=None
+      rect: style='position:absolute;left:40;top:310;height:215;width:67;' from=None to=None
+      rect: style='position:absolute;left:233;top:310;height:215;width:67;' from=None to=None
+      rect: style='position:absolute;left:510;top:80;height:110;width:480;' from=None to=None
+      rect: style='position:absolute;left:510;top:280;height:110;width:480;' from=None to=None
+      line: style='position:absolute;left:300;top:335;flip:x;height:75;width:210;' from=None to=None
+      rect: style='position:absolute;left:510;top:470;height:100;width:480;' from=None to=None
+      ...
+P49: ''
+  pict0: groups=1
+    group style: height:316.8pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 28
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:65;top:15;height:620;width:168;' from=None to=None
+      line: style='position:absolute;left:117;top:485;flip:x;height:92;width:2;' from=None to=None
+      line: style='position:absolute;left:187;top:477;flip:x;height:94;width:3;' from=None to=None
+      line: style='position:absolute;left:133;top:181;flip:x;height:112;width:8;' from=None to=None
+      line: style='position:absolute;left:186;top:178;height:115;width:5;' from=None to=None
+      line: style='position:absolute;left:152;top:481;flip:x;height:93;width:2;' from=None to=None
+      line: style='position:absolute;left:162;top:179;flip:x;height:114;width:2;' from=None to=None
+      ...
+P54: ''
+  pict0: groups=1
+    group style: height:316.8pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 28
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:65;top:15;height:620;width:144;' from=None to=None
+      line: style='position:absolute;left:123;top:476;height:82;width:6;' from=None to=None
+      line: style='position:absolute;left:155;top:473;height:80;width:5;' from=None to=None
+      line: style='position:absolute;left:104;top:149;height:139;width:6;' from=None to=None
+      line: style='position:absolute;left:147;top:147;height:139;width:6;' from=None to=None
+      line: style='position:absolute;left:139;top:475;height:80;width:5;' from=None to=None
+      line: style='position:absolute;left:125;top:148;height:139;width:7;' from=None to=None
+      ...
+P58: ''
+  pict0: groups=1
+    group style: height:300pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 19
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:60;top:55;height:476;width:270;' from=None to=None
+      rect: style='position:absolute;left:60;top:0;height:50;width:350;' from=None to=None
+      rect: style='position:absolute;left:86;top:211;height:62;width:30;' from=None to=None
+      rect: style='position:absolute;left:286;top:211;height:62;width:30;' from=None to=None
+      rect: style='position:absolute;left:86;top:310;height:62;width:30;' from=None to=None
+      rect: style='position:absolute;left:286;top:310;height:62;width:30;' from=None to=None
+      rect: style='position:absolute;left:86;top:417;height:62;width:30;' from=None to=None
+      ...
+P95: ''
+  pict0: groups=1
+    group style: height:259.2pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 11
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:0;top:0;height:533;width:410;' from=None to=None
+      line: style='position:absolute;left:155;top:162;flip:y;height:4;width:58;' from=None to=None
+      line: style='position:absolute;left:155;top:174;flip:y;height:3;width:58;' from=None to=None
+      rect: style='position:absolute;left:500;top:70;height:100;width:480;' from=None to=None
+      line: style='position:absolute;left:213;top:135;flip:x;height:27;width:287;' from=None to=None
+      rect: style='position:absolute;left:500;top:255;height:100;width:480;' from=None to=None
+      line: style='position:absolute;left:213;top:174;flip:x y;height:96;width:287;' from=None to=None
+      ...
+P121: ''
+  pict0: groups=1
+    group style: height:254.4pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 11
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:0;top:0;height:510;width:500;' from=None to=None
+      shape: style='position:absolute;left:110;top:115;height:278;width:278;' from=None to=None
+      shape: style='position:absolute;left:225;top:228;height:54;width:50;' from=None to=None
+      rect: style='position:absolute;left:550;top:70;height:110;width:440;' from=None to=None
+      line: style='position:absolute;left:389;top:150;flip:x;height:105;width:161;' from=None to=None
+      rect: style='position:absolute;left:550;top:250;height:110;width:440;' from=None to=None
+      line: style='position:absolute;left:275;top:255;flip:x y;height:45;width:275;' from=None to=None
+      ...
+P126: ''
+  pict0: groups=1
+    group style: height:254.4pt;width:480pt;
+    coordsize: None coordorigin: None
+    children: 8
+      lock: style=None from=None to=None
+      shape: style='position:absolute;left:0;top:0;height:510;width:500;' from=None to=None
+      rect: style='position:absolute;left:216;top:221;height:68;width:68;' from=None to=None
+      rect: style='position:absolute;left:550;top:100;height:130;width:440;' from=None to=None
+      line: style='position:absolute;left:284;top:200;flip:x;height:55;width:266;' from=None to=None
+      rect: style='position:absolute;left:550;top:350;height:110;width:440;' from=None to=None
+      wrap: style=None from=None to=None
+      anchorlock: style=None from=None to=None

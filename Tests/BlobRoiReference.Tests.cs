@@ -37,7 +37,7 @@ internal static class BlobRoiReferenceTests
             throw new Exception("ROI坐标不一致：" + actual + "，期望：" + expected);
     }
 
-    /// <summary>执行具有非零平移、旋转及非等比尺度的实际ROI回归。</summary>
+    /// <summary>执行具有非零平移、旋转及非等比尺度的实际ROI回归，并确认Blob始终忽略尺度。</summary>
     [STAThread]
     private static int RunTests()
     {
@@ -54,18 +54,24 @@ internal static class BlobRoiReferenceTests
         current.CurrentX += 25; current.CurrentY -= 10;
         var moved = Points(restored, current);
         for (int i = 0; i < drawn.Count; i++) Equal(moved[i], new PointF(drawn[i].X + 25, drawn[i].Y - 10));
-        // 相同原始位姿到90度旋转、等比放大的独立几何期望。
+        // 相同原始位姿到90度旋转时，即使定位输出二倍尺度，Blob ROI也必须保持原大小。
         reference = new PositionCorrectionInfo { IsValid = true, CurrentX = 100, CurrentY = 100 };
         param.RegionCorrectionReference = reference;
         current = new PositionCorrectionInfo { IsValid = true, CurrentX = 150, CurrentY = 120,
             CurrentAngle = 90, CurrentScaleX = 2, CurrentScaleY = 2 };
         moved = Points(param, current);
         for (int i = 0; i < drawn.Count; i++)
-            Equal(moved[i], new PointF(150 - 2 * (drawn[i].Y - 100), 120 + 2 * (drawn[i].X - 100)));
+            Equal(moved[i], new PointF(150 - (drawn[i].Y - 100), 120 + (drawn[i].X - 100)));
+
+        // 非等比尺度也不能改变任意边长，防止匹配尺度抖动造成检测面积波动。
+        current.CurrentScaleX = 3.5;
+        current.CurrentScaleY = 0.4;
+        var nonUniformScale = Points(param, current);
+        for (int i = 0; i < moved.Count; i++) Equal(nonUniformScale[i], moved[i]);
         param.RegionCorrectionReference = null;
         moved = Points(param, reference);
         for (int i = 0; i < drawn.Count; i++) Equal(moved[i], new PointF(drawn[i].X + 100, drawn[i].Y + 100));
-        Console.WriteLine("Blob ROI基准回归通过：同位姿、相对平移、旋转缩放、持久化和旧方案兼容，共16个顶点校验。");
+        Console.WriteLine("Blob ROI基准回归通过：同位姿、相对平移、固定尺寸旋转、忽略非等比尺度、持久化和旧方案兼容。");
         VerifyMultipleRegions();
         VerifyMultipleTargets();
         VerifyRegionEditor();
@@ -225,10 +231,11 @@ internal static class BlobRoiReferenceTests
             position.Items[0].CurrentScaleX = 2; position.Items[0].CurrentScaleY = 2;
             refresh.Invoke(form, null);
             display = Field<BlobDetectionRegion>(form, "_displayedRegion");
-            Equal(new PointF(display.Column, display.Row), new PointF(140, 144));
-            if (Math.Abs(Math.Max(display.Length1, display.Length2) - 16) > 0.001) throw new Exception("编辑框未随当前定位缩放");
+            Equal(new PointF(display.Column, display.Row), new PointF(175, 107));
+            if (Math.Abs(Math.Max(display.Length1, display.Length2) - 8) > 0.001)
+                throw new Exception("编辑框错误跟随了当前定位尺度");
 
-            Console.WriteLine("Blob编辑跟随通过：第二张图位置、无修改保存、拖动回写快照、第三张图继续跟随。");
+            Console.WriteLine("Blob编辑跟随通过：第二张图位置、无修改保存、拖动回写快照、第三张图固定尺寸跟随。");
         }
     }
 
