@@ -333,5 +333,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         四棱镜检测端子模型,
         /// <summary>四棱镜剥皮四面目标检测模型。</summary>
         四棱镜剥皮模型,
+        /// <summary>新宝farka多线芯模型，胶皮按中心Y升序仅保留前两个，使用独立解析规则。</summary>
+        新宝farka多线芯模型,
     }
 }

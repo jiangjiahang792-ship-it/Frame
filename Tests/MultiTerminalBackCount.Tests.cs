@@ -29,8 +29,8 @@ internal static class MultiTerminalBackCountTests
     /// <summary>运行全部多端子解析回归场景。</summary>
     private static void RunAll()
     {
-        VerifyVerticallyOrderedBiteGlue();
-        Console.WriteLine("多端子咬胶纵向配对：2项验证通过。");
+        VerifyHorizontallyOrderedBiteGlue();
+        Console.WriteLine("多端子咬胶按X配对、按Y计算：验证通过。");
 
         var count = new DetectItemInfo { Name = "后铆脚数量", Enable = true, MinValue = "2", MaxValue = "2" };
         Solution.Instance.DetectItemDic["后铆脚验证"] = new List<DetectItemInfo> {
@@ -60,8 +60,8 @@ internal static class MultiTerminalBackCountTests
         Console.WriteLine("多端子后铆脚数量：7项验证通过。");
     }
 
-    /// <summary>验证多个竖向物料按中心Y配对，并且咬胶只使用X方向宽度和间距计算。</summary>
-    private static void VerifyVerticallyOrderedBiteGlue()
+    /// <summary>验证竖直放置的多个物料按中心X配对，咬胶只使用Y方向高度和间距。</summary>
+    private static void VerifyHorizontallyOrderedBiteGlue()
     {
         Solution.Instance.DetectItemDic["多物料咬胶验证"] = new List<DetectItemInfo>
         {
@@ -69,22 +69,53 @@ internal static class MultiTerminalBackCountTests
         };
         var param = new NodeParamTDAI { CurDetectItemName = "多物料咬胶验证", NeedConvert = false };
 
-        // 故意打乱模型输出顺序：上方物料应为15/30*100=50，下方物料应为10/50*100=20。
+        // 故意打乱模型输出顺序：左侧物料应为15/30*100=50，右侧物料应为10/50*100=20。
         var boxes = new List<DetResult>
         {
-            new DetResult { ClassId = 1, Box = new Rect(200, 200, 20, 30) },
-            new DetResult { ClassId = 3, Box = new Rect(160, 210, 10, 80) },
-            new DetResult { ClassId = 4, Box = new Rect(50, 10, 20, 30) },
-            new DetResult { ClassId = 3, Box = new Rect(75, 20, 15, 120) },
-            new DetResult { ClassId = 4, Box = new Rect(120, 200, 30, 30) },
-            new DetResult { ClassId = 1, Box = new Rect(100, 10, 20, 30) }
+            new DetResult { ClassId = 1, Box = new Rect(200, 200, 30, 20) },
+            new DetResult { ClassId = 3, Box = new Rect(210, 160, 80, 10) },
+            new DetResult { ClassId = 4, Box = new Rect(10, 50, 30, 20) },
+            new DetResult { ClassId = 3, Box = new Rect(20, 75, 120, 15) },
+            new DetResult { ClassId = 4, Box = new Rect(200, 120, 30, 30) },
+            new DetResult { ClassId = 1, Box = new Rect(10, 100, 30, 20) }
         };
 
         NodeResultTDAI result = Parse(param, boxes);
         List<SingleDetectResult> biteResults = result.AlgorithmResult.DetectResults["DetectItem.BiteGlueLength"];
         Check(biteResults.Count == 2 && biteResults[0].Value == "50.00" && biteResults[1].Value == "20.00",
-            "多个竖向物料未按中心Y逐一配对，或咬胶仍混入了高度面积");
-        Check(biteResults[0].IsOk && biteResults[1].IsOk, "咬胶纵向配对后的上下限判定错误");
+            "多个竖直物料未按中心X逐一配对，或咬胶没有使用高度和垂直间距");
+        Check(biteResults[0].IsOk && biteResults[1].IsOk, "咬胶横向配对后的上下限判定错误");
+
+        // 只改变宽度与横向位置，保持左右次序；Y方向尺寸结果必须完全不变。
+        boxes[1] = new DetResult { ClassId = 3, Box = new Rect(230, 160, 15, 10) };
+        boxes[3] = new DetResult { ClassId = 3, Box = new Rect(30, 75, 17, 15) };
+        result = Parse(param, boxes);
+        biteResults = result.AlgorithmResult.DetectResults["DetectItem.BiteGlueLength"];
+        Check(biteResults[0].Value == "50.00" && biteResults[1].Value == "20.00",
+            "胶皮宽度或横向间距错误参与了Y方向咬胶计算");
+
+        // 右侧物料整体上移，改变各类框的Y排序但不改变左右配对及内部垂直间距。
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            DetResult box = boxes[i];
+            if (box.Box.X >= 200)
+            {
+                box.Box.Y -= 200;
+                boxes[i] = box;
+            }
+        }
+        boxes.Reverse();
+        result = Parse(param, boxes);
+        biteResults = result.AlgorithmResult.DetectResults["DetectItem.BiteGlueLength"];
+        Check(biteResults[0].Value == "50.00" && biteResults[1].Value == "20.00",
+            "Y位置或推理输出顺序改变后未保持从左到右的配对");
+
+        param.NeedConvert = true;
+        param.Scale = 0.5F;
+        result = Parse(param, boxes);
+        biteResults = result.AlgorithmResult.DetectResults["DetectItem.BiteGlueLength"];
+        Check(biteResults[0].Value == "25.00" && biteResults[1].Value == "10.00" &&
+            biteResults[0].IsOk && !biteResults[1].IsOk, "已有Scale换算或上下限判定被意外改变");
     }
 
     /// <summary>直接调用生产解析器。</summary>

@@ -282,6 +282,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             "合压模型",
             "多端子模型",
             "多线芯模型",
+            "新宝farka多线芯模型",
             "超声波焊接侧面三类模型",
             "AST-工位1模型",
             "AST-工位2模型",

@@ -363,6 +363,7 @@
     <Compile Include="Forms\Common\WindowIconProvider.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\MultiTerminalParse.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\MultiCoreParse.cs" />
+    <Compile Include="Node\3-Detection\TDAI\Parse\XinbaoFarkaMultiCoreParse.cs" />
     <Compile Include="Startup\IStartupProgressReporter.cs" />
     <Compile Include="Startup\ISolutionLoadingCoordinator.cs" />
     <Compile Include="Startup\IDeviceLicenseSynchronizer.cs" />
@@ -2454,6 +2455,15 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Template\TDAI\多线芯模型检测项.items">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Template\TDAI\新宝farka多线芯模型检测项.items">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Template\TDAI\新宝farka多线芯模型配置.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Template\TDAI\新宝farka多线芯模型.ai">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Template\TDAI\多端子模型配置.json">

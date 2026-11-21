@@ -128,8 +128,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         break;
 
                     case "咬胶长度":
-                        // 多物料竖向排列时，咬胶只取X方向宽度；物料配对在结果处理阶段按中心Y排序完成。
-                        extractValueFunc = r => r.ClassId == 3 ? r.Box.Width.ToString("F2") : null;
+                        // 物料竖直放置，咬胶取Y方向高度；多个物料在结果处理阶段按中心X从左到右配对。
+                        extractValueFunc = r => r.ClassId == 3 ? r.Box.Height.ToString("F2") : null;
                         break;
 
                     case "线芯长度":
@@ -246,9 +246,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     List<DetResult> orderedBehindFeet = null;
                     if (itemName == "咬胶长度")
                     {
-                        matchedResults = 按纵向物料位置排序(matchedResults);
-                        orderedFrontFeet = 按纵向物料位置排序(results.Where(r => r.ClassId == 1));
-                        orderedBehindFeet = 按纵向物料位置排序(results.Where(r => r.ClassId == 4));
+                        matchedResults = 按横向物料位置排序(matchedResults);
+                        orderedFrontFeet = 按横向物料位置排序(results.Where(r => r.ClassId == 1));
+                        orderedBehindFeet = 按横向物料位置排序(results.Where(r => r.ClassId == 4));
                     }
 
                     for (int resultIndex = 0; resultIndex < matchedResults.Count; resultIndex++)
@@ -264,11 +264,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                                                   resultIndex < orderedBehindFeet.Count;
                             if (hasMatchedFeet)
                             {
-                                int frontFootLeft = orderedFrontFeet[resultIndex].Box.Left;
-                                int behindFootRight = orderedBehindFeet[resultIndex].Box.Right;
-                                int horizontalDistance = Math.Abs(frontFootLeft - behindFootRight);
+                                int frontFootTop = orderedFrontFeet[resultIndex].Box.Top;
+                                int behindFootBottom = orderedBehindFeet[resultIndex].Box.Bottom;
+                                int verticalDistance = Math.Abs(frontFootTop - behindFootBottom);
 
-                                if (horizontalDistance == 0)
+                                if (verticalDistance == 0)
                                 {
                                     // 依赖框重叠导致比例无效时，仅将当前检测项判为NG，避免整段AI解析提前结束。
                                     allOk = false;
@@ -277,8 +277,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                                 }
                                 else
                                 {
-                                    // 咬胶占用量只比较X方向：咬胶框宽度 / 同物料前后铆脚水平间距。
-                                    value = result.Box.Width / (float)horizontalDistance * 100F;
+                                    // 咬胶占用量只比较Y方向：胶皮高度 / 同物料前铆脚顶部与后铆脚底部的垂直间距。
+                                    value = result.Box.Height / (float)verticalDistance * 100F;
                                     rawValue = value.ToString("F2");
                                 }
                             }
@@ -471,15 +471,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
         }
 
         /// <summary>
-        /// 按竖向排列物料的空间位置从上到下排序，同一高度时再按X坐标保证结果稳定。
+        /// 物料竖直放置时，按横向位置从左到右排序，同一中心X时再按中心Y保证结果稳定。
         /// </summary>
         /// <param name="results">待排序的目标检测结果。</param>
-        /// <returns>按检测框中心Y、中心X依次升序排列的新列表。</returns>
-        private static List<DetResult> 按纵向物料位置排序(IEnumerable<DetResult> results)
+        /// <returns>按检测框中心X、中心Y依次升序排列的新列表。</returns>
+        private static List<DetResult> 按横向物料位置排序(IEnumerable<DetResult> results)
         {
             return (results ?? Enumerable.Empty<DetResult>())
-                .OrderBy(result => result.Box.Y + result.Box.Height / 2.0)
-                .ThenBy(result => result.Box.X + result.Box.Width / 2.0)
+                .OrderBy(result => result.Box.X + result.Box.Width / 2.0)
+                .ThenBy(result => result.Box.Y + result.Box.Height / 2.0)
                 .ToList();
         }
 

@@ -268,6 +268,10 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             // 兼容现场已有DET配置；OBB配置在旋转框分支使用同名解析器。
                                             MultiCoreParse.Parse(det_results, det_results.Count, param, Process, ref res);
                                             break;
+                                        case ModelName.新宝farka多线芯模型:
+                                            // 类别订阅和后续输出必须使用过滤后的框，不能重新输出第三个及之后的胶皮。
+                                            det_results = XinbaoFarkaMultiCoreParse.Parse(det_results, det_results.Count, param, Process, ref res);
+                                            break;
                                         case ModelName.超声波焊接侧面三类模型:
                                             Ultrasound_Side_3Class.Parse(det_results, det_results.Count, param, ref res);
                                             break;
@@ -321,6 +325,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             break;
                                         case ModelName.多线芯模型:
                                             MultiCoreParse.Parse(obb_results, obb_results.Count, param, Process, ref res);
+                                            break;
+                                        case ModelName.新宝farka多线芯模型:
+                                            obb_results = XinbaoFarkaMultiCoreParse.Parse(obb_results, obb_results.Count, param, Process, ref res);
                                             break;
                                         case ModelName.半导体晶圆检测模型:
                                             SemiconductorWaferParse.Parse(obb_results, param, Process, ref res);
