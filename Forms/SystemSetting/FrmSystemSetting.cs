@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Forms.YTMessageBox;
 using TDJS_Vision.Properties;
 using TDJS_Vision.ResourceManagement;
@@ -65,6 +66,7 @@ namespace TDJS_Vision.Forms.SystemSetting
                 textBox1.Enabled = checkBox2.Checked;
                 button1.Enabled = checkBox2.Checked;
                 checkBox3.Checked = Settings.Default.IsAutoRun;
+                checkBox9.Checked = Settings.Default.EnableParameterAudit;
                 textBox2.Text = Solution.Instance.RunInterval.ToString();
             }
             finally
@@ -458,6 +460,30 @@ namespace TDJS_Vision.Forms.SystemSetting
         private void checkBox8_CheckedChanged(object sender, EventArgs e)
         {
             SaveLogLevelSetting(MsgLevel.Fatal, checkBox8.Checked);
+        }
+
+        /// <summary>
+        /// 参数修改记录开关变更；保存配置后立即启停后台审计服务，下一次启动仍按该配置恢复。
+        /// </summary>
+        private void checkBox9_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_isLoadingGeneralSettings)
+                return;
+
+            Settings.Default.EnableParameterAudit = checkBox9.Checked;
+            Settings.Default.Save();
+            try
+            {
+                if (checkBox9.Checked)
+                    ParameterAuditService.Start(ParameterAuditService.GetDefaultDirectory());
+                else
+                    ParameterAuditService.Stop();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.AddLog(MsgLevel.Warn, "参数修改记录开关应用失败：" + ex.Message, true);
+                MessageBoxTD.Show("参数修改记录开关应用失败，请查看运行日志。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         #endregion

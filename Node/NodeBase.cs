@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Diagnostics;
 using TDJS_Vision.Node._3_Detection.TDAI;
 using TDJS_Vision.Node._3_Detection.LargeModel;
@@ -871,7 +873,45 @@ namespace TDJS_Vision.Node
             {
                 if (Active && ParamForm is Form form)
                 {
+                    // 参数窗体统一在打开前后采集节点参数快照；流程运行过程不经过此入口。
+                    string beforeSnapshot = ParameterAuditService.Current == null
+                        ? string.Empty
+                        : ParameterAuditSnapshot.Capture(ParamForm.Params);
+                    IDictionary<string, string> beforeAiDetectItems =
+                        ParameterAuditService.Current == null ? null : CaptureAiDetectItemAuditValues();
                     form.ShowDialog();
+                    if (ParameterAuditService.Current != null)
+                    {
+                        ParameterAuditService.Current.RecordObjectChanges(
+                            new ParameterAuditContext
+                            {
+                                RecordType = "节点参数修改",
+                                SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                                ProcessName = Process == null ? string.Empty : Process.ProcessName,
+                                WindowName = form.Text,
+                                NodeName = ID + "." + NodeName
+                            },
+                            beforeSnapshot,
+                            ParameterAuditSnapshot.Capture(ParamForm.Params));
+
+                        // AI检测项保存在方案级 DetectItemDic，不属于 NodeParamTDAI，必须单独比较。
+                        IDictionary<string, string> afterAiDetectItems = CaptureAiDetectItemAuditValues();
+                        if (beforeAiDetectItems != null || afterAiDetectItems.Count > 0)
+                        {
+                            ParameterAuditService.Current.RecordDictionaryChanges(
+                                new ParameterAuditContext
+                                {
+                                    RecordType = "AI检测项修改",
+                                    SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                                    ProcessName = Process == null ? string.Empty : Process.ProcessName,
+                                    WindowName = form.Text,
+                                    NodeName = ID + "." + NodeName,
+                                    Description = "方案检测项配置"
+                                },
+                                beforeAiDetectItems,
+                                afterAiDetectItems);
+                        }
+                    }
                     NodeStatusChanged?.Invoke(this, this);
                 }
             }
@@ -879,6 +919,41 @@ namespace TDJS_Vision.Node
             {
                 
             }
+        }
+
+        /// <summary>
+        /// 捕获当前 AI 节点关联的方案检测项配置，排除运行期当前测量值。
+        /// </summary>
+        /// <returns>检测项中文路径和值；不是 AI 节点时返回空字典。</returns>
+        private IDictionary<string, string> CaptureAiDetectItemAuditValues()
+        {
+            Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!(ParamForm?.Params is NodeParamTDAI param) ||
+                string.IsNullOrWhiteSpace(param.CurDetectItemName) ||
+                Solution.Instance == null ||
+                Solution.Instance.DetectItemDic == null ||
+                !Solution.Instance.DetectItemDic.TryGetValue(param.CurDetectItemName, out List<DetectItemInfo> items) ||
+                items == null)
+            {
+                return values;
+            }
+
+            foreach (DetectItemInfo item in items)
+            {
+                if (item == null)
+                    continue;
+
+                string itemName = string.IsNullOrWhiteSpace(item.Name) ? "未命名检测项" : item.Name;
+                string prefix = "检测项配置/" + param.CurDetectItemName + "/" + itemName + "/";
+                values[prefix + "启用"] = item.Enable ? "开启" : "关闭";
+                values[prefix + "下限"] = item.MinValue ?? string.Empty;
+                values[prefix + "上限"] = item.MaxValue ?? string.Empty;
+                values[prefix + "补偿值"] = item.Compensation.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                values[prefix + "计数项"] = item.IsCountItem ? "开启" : "关闭";
+                values[prefix + "手动调参隐藏"] = item.IsManualTuningHidden ? "开启" : "关闭";
+            }
+
+            return values;
         }
 
         #endregion 定义节点界面操作-结束

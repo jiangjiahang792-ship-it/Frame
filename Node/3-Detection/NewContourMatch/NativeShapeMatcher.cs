@@ -114,10 +114,10 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         {
             if (_disposed) throw new ObjectDisposedException(nameof(NativeShapeMatcher));
             if (_handle != null) return;
-            if (!Environment.Is64BitProcess) throw new InvalidOperationException("新版本轮廓模板匹配需要64位进程。");
-            if (NativeMethods.GetAbiVersion() != 2) throw new InvalidOperationException("新版本轮廓模板匹配DLL版本不兼容。");
+            if (!Environment.Is64BitProcess) throw new InvalidOperationException("形状轮廓模板匹配需要64位进程。");
+            if (NativeMethods.GetAbiVersion() != 2) throw new InvalidOperationException("形状轮廓模板匹配DLL版本不兼容。");
             IntPtr pointer = NativeMethods.Create();
-            if (pointer == IntPtr.Zero) throw new InvalidOperationException("无法创建新版本轮廓模板匹配实例。");
+            if (pointer == IntPtr.Zero) throw new InvalidOperationException("无法创建形状轮廓模板匹配实例。");
             _handle = new ShapeMatcherSafeHandle(pointer);
         }
 

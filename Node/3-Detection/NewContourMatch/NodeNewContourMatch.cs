@@ -13,7 +13,7 @@ using TDJS_Vision.Node._3_Detection.TDAI;
 
 namespace TDJS_Vision.Node._3_Detection.NewContourMatch
 {
-    /// <summary>独立新版本轮廓模板匹配节点，保留桌面Demo参数与原生算法。</summary>
+    /// <summary>形状轮廓模板匹配节点，保留桌面Demo参数与可替换原生算法。</summary>
     public sealed class NodeNewContourMatch : NodeBase, IDynamicResultVariableProvider, IDynamicResultVariableTypeProvider
     {
         /// <summary>初始化节点及Designer参数页，不在构造时加载原生DLL。</summary>
@@ -90,7 +90,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
                     OutputImage.HasValidImage(owner.GrayImg) ? owner.GrayImg : null);
                 result.MatchCount = execution.Matches.Count; result.IsOk = result.MatchCount > 0;
                 result.MatchingTime = execution.Milliseconds; result.Result.IsAllOk = result.IsOk;
-                result.Result.Texts.Add(new ColorText($"新版本轮廓模板匹配：{result.MatchCount}个目标，搜索{execution.Milliseconds:F2}毫秒", result.IsOk ? Color.LimeGreen : Color.Red));
+                result.Result.Texts.Add(new ColorText($"形状轮廓模板匹配：{result.MatchCount}个目标，搜索{execution.Milliseconds:F2}毫秒", result.IsOk ? Color.LimeGreen : Color.Red));
                 for (int index = 0; index < execution.Matches.Count; index++)
                 {
                     ShapeMatchResult match = execution.Matches[index];

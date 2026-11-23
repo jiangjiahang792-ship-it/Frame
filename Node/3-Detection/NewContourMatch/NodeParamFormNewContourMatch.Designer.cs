@@ -433,7 +433,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             modeComboBox.SelectedIndexChanged += ParameterValue_Changed; subPixelCheckBox.CheckedChanged += ParameterValue_Changed;
             imageSubscription.SelectionChanged += ParameterValue_Changed;
             AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
-            Font = new Font("Microsoft YaHei UI", 9F); Text = "新版本轮廓模板匹配";
+            Font = new Font("Microsoft YaHei UI", 9F); Text = "形状轮廓模板匹配";
             ClientSize = new Size(980, 680); MinimumSize = new Size(920, 640);
             StartPosition = FormStartPosition.CenterScreen; Padding = new Padding(1);
             Controls.Add(rootLayout); rootLayout.BringToFront(); ResumeLayout(true);

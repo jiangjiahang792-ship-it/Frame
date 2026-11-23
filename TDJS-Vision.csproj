@@ -236,6 +236,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Audit\ParameterAuditService.cs" />
     <Compile Include="ConfigHelper.cs" />
     <Compile Include="Diagnostics\CameraFrameTraceRegistry.cs" />
     <Compile Include="Diagnostics\PerformanceTraceContext.cs" />

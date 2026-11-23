@@ -6,6 +6,9 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.IO;
+using System.Text;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Forms.YTMessageBox;
 using TDJS_Vision.Node._1_Acquisition.ImageSource;
 using Point = OpenCvSharp.Point;
@@ -23,6 +26,9 @@ namespace TDJS_Vision.Node._3_Detection.ColorDiscern
 
         // 颜色模板
         private ColorParam colorParam = new ColorParam();
+
+        /// <summary>当前颜色模板所属节点，用于把本地文件变更关联到流程和节点。</summary>
+        private NodeBase node;
 
         // 防止频繁触发的锁
         private bool isProcessing = false;
@@ -74,6 +80,7 @@ namespace TDJS_Vision.Node._3_Detection.ColorDiscern
         private void Form_Shown(object sender, EventArgs e) { UpdataImage(); }
         public void SetNodeBelong(NodeBase node)
         {
+            this.node = node;
             nodeSubscription1.SetExpectedValueType<OutputImage>();
             nodeSubscription1.Init(node);
         }
@@ -147,7 +154,29 @@ namespace TDJS_Vision.Node._3_Detection.ColorDiscern
         {
             if (saveFileDialog1.ShowDialog() == DialogResult.OK)
             {
-                try { JsonProjectSerializer.SaveProject<ColorParam>(colorParam, saveFileDialog1.FileName); }
+                string filePath = saveFileDialog1.FileName;
+                string beforeJson = string.Empty;
+                try
+                {
+                    // LAB颜色参数真实保存在本地文件；保存前必须读取旧文件，不能只比较节点中的文件路径。
+                    if (File.Exists(filePath))
+                        beforeJson = File.ReadAllText(filePath, Encoding.UTF8);
+
+                    JsonProjectSerializer.SaveProject<ColorParam>(colorParam, filePath);
+                    string afterJson = File.ReadAllText(filePath, Encoding.UTF8);
+                    ParameterAuditService.Current?.RecordFileChanges(
+                        new ParameterAuditContext
+                        {
+                            RecordType = "LAB颜色配置修改",
+                            SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                            ProcessName = node?.Process == null ? string.Empty : node.Process.ProcessName,
+                            WindowName = "LAB颜色配置",
+                            NodeName = node == null ? string.Empty : node.ID + "." + node.NodeName
+                        },
+                        filePath,
+                        beforeJson,
+                        afterJson);
+                }
                 catch (Exception) { MessageBoxTD.Show("保存失败！"); return; }
                 MessageBoxTD.Show("保存成功！");
                 Close();

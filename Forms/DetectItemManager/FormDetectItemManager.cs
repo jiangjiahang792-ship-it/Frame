@@ -10,6 +10,7 @@ using System.Linq;
 using System.Runtime.InteropServices.Expando;
 using System.Windows.Forms;
 using TDJS_Vision.Forms.YTMessageBox;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Node._3_Detection.TDAI;
 
 namespace TDJS_Vision.Forms.DetectItemManager
@@ -188,6 +189,9 @@ namespace TDJS_Vision.Forms.DetectItemManager
         /// <param name="e"></param>
         private void buttonSave_Click(object sender, EventArgs e)
         {
+            string beforeSnapshot = ParameterAuditService.Current == null
+                ? string.Empty
+                : ParameterAuditSnapshot.Capture(Solution.Instance.DetectItemDic);
             var dic = new Dictionary<string, List<DetectItemInfo>>();
             foreach (var ctrl in panelList.Controls)
             {
@@ -215,6 +219,7 @@ namespace TDJS_Vision.Forms.DetectItemManager
                     {
                         Solution.Instance.SolFileName = saveFileDialog1.FileName;
                         Solution.Instance.Save(saveFileDialog1.FileName);
+                        RecordDetectItemAudit(beforeSnapshot);
                         LogHelper.AddLog(MsgLevel.Info, $"方案保存成功！路径：{saveFileDialog1.FileName}", true);
                     }
                     else
@@ -225,7 +230,29 @@ namespace TDJS_Vision.Forms.DetectItemManager
                 }
             }
             Solution.Instance.Save(Solution.Instance.SolFileName);
+            RecordDetectItemAudit(beforeSnapshot);
             LogHelper.AddLog(MsgLevel.Info, $"方案保存成功！路径：{Solution.Instance.SolFileName}", true);
+        }
+
+        /// <summary>
+        /// 记录检测项管理器保存前后的完整检测项配置差异。
+        /// </summary>
+        /// <param name="beforeSnapshot">保存前的检测项配置快照。</param>
+        private void RecordDetectItemAudit(string beforeSnapshot)
+        {
+            if (ParameterAuditService.Current == null)
+                return;
+
+            ParameterAuditService.Current.RecordObjectChanges(
+                new ParameterAuditContext
+                {
+                    RecordType = "检测项参数修改",
+                    SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                    WindowName = "检测项配置",
+                    Description = "检测项管理器保存"
+                },
+                beforeSnapshot,
+                ParameterAuditSnapshot.Capture(Solution.Instance.DetectItemDic));
         }
 
         /// <summary>

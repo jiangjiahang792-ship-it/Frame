@@ -73,6 +73,18 @@ namespace TDJS_Vision.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool EnableParameterAudit {
+            get {
+                return ((bool)(this["EnableParameterAudit"]));
+            }
+            set {
+                this["EnableParameterAudit"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool LogDebugEnabled {
             get {

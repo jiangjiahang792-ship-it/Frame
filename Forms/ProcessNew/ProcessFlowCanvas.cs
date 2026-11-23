@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
+using TDJS_Vision.Audit;
 using OpenCvSharp.Extensions;
 using TDJS_Vision.Node;
 using TDJS_Vision.Node._1_Acquisition.ImageSource;
@@ -4230,7 +4231,47 @@ namespace TDJS_Vision.Forms.ProcessNew
             if (Solution.Instance.IsRunning || node == null || !node.Active || form == null)
                 return false;
 
+            // 流程画布直接打开参数窗体，不经过NodeBase的双击入口，必须在这里采集审计基线。
+            string beforeParamSnapshot = ParameterAuditService.Current == null
+                ? string.Empty
+                : ParameterAuditSnapshot.Capture(node.ParamForm.Params);
+            string beforeDetectItemSnapshot = ParameterAuditService.Current == null ||
+                !(node.ParamForm.Params is TDJS_Vision.Node._3_Detection.TDAI.NodeParamTDAI)
+                ? string.Empty
+                : ParameterAuditSnapshot.Capture(Solution.Instance.DetectItemDic);
             form.ShowDialog();
+
+            if (ParameterAuditService.Current != null)
+            {
+                ParameterAuditService.Current.RecordObjectChanges(
+                    new ParameterAuditContext
+                    {
+                        RecordType = "节点参数修改",
+                        SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                        ProcessName = node.Process == null ? string.Empty : node.Process.ProcessName,
+                        WindowName = form.Text,
+                        NodeName = node.ID + "." + node.NodeName
+                    },
+                    beforeParamSnapshot,
+                    ParameterAuditSnapshot.Capture(node.ParamForm.Params));
+
+                if (!string.IsNullOrWhiteSpace(beforeDetectItemSnapshot))
+                {
+                    ParameterAuditService.Current.RecordObjectChanges(
+                        new ParameterAuditContext
+                        {
+                            RecordType = "AI检测项修改",
+                            SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                            ProcessName = node.Process == null ? string.Empty : node.Process.ProcessName,
+                            WindowName = form.Text,
+                            NodeName = node.ID + "." + node.NodeName,
+                            Description = "方案检测项配置"
+                        },
+                        beforeDetectItemSnapshot,
+                        ParameterAuditSnapshot.Capture(Solution.Instance.DetectItemDic));
+                }
+            }
+
             // 参数保存或取消后统一重读当前定义；刷新是轻量操作且不运行算法，
             // 可覆盖所有节点参数窗口而无需各窗体重复维护通知代码。
             node.NotifyOutputDefinitionChanged();

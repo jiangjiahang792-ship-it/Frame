@@ -7,6 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TDJS_Vision.Device.Camera;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Forms.CameraAdd;
 using TDJS_Vision.Forms.COMAdd;
 using TDJS_Vision.Forms.DetectItemManager;
@@ -377,6 +378,19 @@ namespace TDJS_Vision
             默认视图ToolStripMenuItem.Checked = FrmLoggerDlg.Visible && FrmResultDlg.Visible && FrmImgeDlg.Visible;
 
             BindStartupEvents();
+
+            // 参数审计只记录保存成功的节点参数和手动调参，不接入流程运行日志链路。
+            if (Settings.Default.EnableParameterAudit)
+            {
+                try
+                {
+                    ParameterAuditService.Start(ParameterAuditService.GetDefaultDirectory());
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.AddLog(MsgLevel.Warn, "参数审计启动失败，软件继续运行但本次不会写入参数审计：" + ex.Message, true);
+                }
+            }
 
             文件ToolStripMenuItem.Enabled = false;
             设置ToolStripMenuItem.Enabled = false;
@@ -887,6 +901,9 @@ namespace TDJS_Vision
                 {
                     LogHelper.AddLog(MsgLevel.Warn, "方案资源尚未完全释放，跳过海康原生SDK反初始化并交由进程退出回收。", true);
                 }
+
+                // 方案资源释放完成后再排空审计队列，避免审计上下文依赖的节点对象提前销毁。
+                ParameterAuditService.Stop();
             }
         }
 

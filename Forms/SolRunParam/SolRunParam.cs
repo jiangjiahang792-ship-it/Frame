@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using Logger;
 using Newtonsoft.Json;
 using TDJS_Vision.Device.Camera;
+using TDJS_Vision.Audit;
 using TDJS_Vision.Forms.ImageViewer;
 using TDJS_Vision.Forms.Login;
 using TDJS_Vision.Forms.YTMessageBox;
@@ -51,6 +52,9 @@ namespace TDJS_Vision.Forms.SolRunParam
         /// 当前运行参数表显示的AI检测项上下限。
         /// </summary>
         List<DetectItemInfo> _currentDetectItems = new List<DetectItemInfo>();
+        /// <summary>本次手动调参窗口打开时的已保存参数基线，避免离开输入框时提前写入对象导致旧值丢失。</summary>
+        private IDictionary<string, string> _manualTuningAuditBaseline =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         EventHandler<Bitmap> preEventHandler = null;//前一个活动的相机图像发布事件处理器
         public static event EventHandler<ImageShowPamra> ImageShowChanged; // 发布图像到窗口显示
         public static event EventHandler RefreshParamView; // 通知节点参数界面刷新事件
@@ -242,6 +246,7 @@ namespace TDJS_Vision.Forms.SolRunParam
                     _windowsName = _runParamDisplayFilter.WindowName;
                 _initializing = false;
                 RefreshRunParamGrid();
+                _manualTuningAuditBaseline = CaptureManualTuningAuditValues(_currentDetectItems);
                 // 本地图像测试只依赖有效的图像源节点，无需相机连接成功。
                 buttonSingleImg.Enabled = _nodeSource != null;
                 buttonCatalogueImg.Enabled = _nodeSource != null;
@@ -923,6 +928,9 @@ namespace TDJS_Vision.Forms.SolRunParam
         public void SaveConfigs()
         {
             string saveStage = "读取运行参数表格";
+            IDictionary<string, string> beforeAuditValues = _manualTuningAuditBaseline == null
+                ? CaptureManualTuningAuditValues(_currentDetectItems)
+                : new Dictionary<string, string>(_manualTuningAuditBaseline, StringComparer.OrdinalIgnoreCase);
             try
             {
                 List<RunParamGridItem> runParamItems = myDataGridViewForm1.GetRunParamItems();
@@ -991,6 +999,7 @@ namespace TDJS_Vision.Forms.SolRunParam
                 // SolSave已按层级保存组合模块，不能在这里再重复生成整套快照。
                 saveStage = "保存方案文件";
                 Solution.Instance.Save(Solution.Instance.SolFileName);
+                RecordManualTuningAudit(beforeAuditValues, runParamItems);
                 saveStage = "记录保存成功日志";
                 LogHelper.AddLog(MsgLevel.Info, LanguageManager.Format("SolRunParam.ParamSavedToSolution", Solution.Instance.SolFileName), true);
             }
@@ -999,6 +1008,74 @@ namespace TDJS_Vision.Forms.SolRunParam
                 LogManualTuningSaveFailure(ex, saveStage);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// 采集手动调参保存前后的业务参数，排除实测值和运行状态，避免把只读结果写入审计。
+        /// </summary>
+        /// <param name="detectItems">当前检测项列表；保存前使用已加载快照，保存后使用表格提交值。</param>
+        /// <returns>用于差异比较的中文参数字典。</returns>
+        private IDictionary<string, string> CaptureManualTuningAuditValues(IEnumerable<DetectItemInfo> detectItems)
+        {
+            Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (_nodeSource != null && _nodeSource.ParamForm?.Params is NodeParamImageSoucre source)
+            {
+                values["相机曝光"] = source.ExposureTime.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                values["相机增益"] = source.Gain.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            if (_nodeCrop != null && _nodeCrop.ParamForm?.Params is NodeParamImageCrop crop)
+                values["ROI开关"] = crop.RoiEnable ? "开启" : "关闭";
+
+            if (_nodeTDAI != null && _nodeTDAI.ParamForm?.Params is NodeParamTDAI ai && ai.AIInputInfo != null)
+            {
+                values["识别分数"] = ai.AIInputInfo.ScoreThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                values["NMS分数"] = ai.AIInputInfo.ScoreNMS.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            if (detectItems != null)
+            {
+                foreach (DetectItemInfo item in detectItems)
+                {
+                    if (item == null) continue;
+                    string name = DetectItemLanguage.GetDisplayName(item.Name);
+                    if (string.IsNullOrWhiteSpace(name)) name = item.Name;
+                    string prefix = "检测项/" + name + "/";
+                    values[prefix + "启用"] = item.Enable ? "开启" : "关闭";
+                    values[prefix + "下限"] = item.MinValue ?? string.Empty;
+                    values[prefix + "上限"] = item.MaxValue ?? string.Empty;
+                    values[prefix + "补偿值"] = item.Compensation.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            }
+
+            return values;
+        }
+
+        /// <summary>在方案文件保存成功后提交手动调参差异，磁盘写入由后台审计队列完成。</summary>
+        /// <param name="beforeValues">保存前的参数快照。</param>
+        /// <param name="afterItems">保存成功后提交到方案的检测项。</param>
+        private void RecordManualTuningAudit(IDictionary<string, string> beforeValues, IEnumerable<RunParamGridItem> afterItems)
+        {
+            if (ParameterAuditService.Current == null)
+                return;
+
+            ParameterAuditService.Current.RecordDictionaryChanges(
+                new ParameterAuditContext
+                {
+                    RecordType = "手动调参",
+                    SolutionName = Solution.Instance == null ? string.Empty : Solution.Instance.SolFileName,
+                    ProcessName = process == null ? string.Empty : process.ProcessName,
+                    WindowName = "主页面手动调参",
+                    NodeName = _nodeTDAI == null ? string.Empty : _nodeTDAI.ID + "." + _nodeTDAI.NodeName
+                },
+                beforeValues,
+                CaptureManualTuningAuditValues((afterItems ?? Enumerable.Empty<RunParamGridItem>())
+                    .Where(item => item != null && item.SourceType == RunParamGridSourceType.DetectItem)
+                    .Select(item => item.Info)));
+
+            _manualTuningAuditBaseline = CaptureManualTuningAuditValues((afterItems ?? Enumerable.Empty<RunParamGridItem>())
+                .Where(item => item != null && item.SourceType == RunParamGridSourceType.DetectItem)
+                .Select(item => item.Info));
         }
 
         /// <summary>把手动调参保存后的检测项立即同步到四棱镜节点参数，保证下一次运行直接使用启用状态和上下限。</summary>
