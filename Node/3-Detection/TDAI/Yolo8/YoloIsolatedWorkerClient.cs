@@ -81,6 +81,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         private DeviceType deviceType;
 
         /// <summary>
+        /// 模型初始化时从 native 元数据取得的标签名称。
+        /// </summary>
+        private string[] labels = new string[0];
+
+        /// <summary>
         /// 标记当前客户端是否已经释放。
         /// </summary>
         private bool disposed;
@@ -145,6 +150,12 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             get { return deviceType; }
         }
 
+        /// <summary>获取模型元数据中的标签名称。</summary>
+        public IReadOnlyList<string> Labels
+        {
+            get { return labels; }
+        }
+
         /// <summary>
         /// 执行DET检测。
         /// </summary>
@@ -168,6 +179,25 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                     Box = new Rect(item.X, item.Y, item.Width, item.Height)
                 });
             }
+
+            return results;
+        }
+
+        /// <summary>
+        /// 通过隔离 worker 执行目标分类。
+        /// </summary>
+        /// <param name="image">输入图像。</param>
+        /// <param name="topK">最多返回的类别数量。</param>
+        /// <returns>按分数降序排列的分类结果。</returns>
+        public List<ClsResult> Classify(Mat image, int topK)
+        {
+            YoloIsolatedResponse response = SendDetectRequest(image, 0, 0, false, topK);
+            List<ClsResult> results = new List<ClsResult>();
+            if (response.ClsResults == null)
+                return results;
+
+            foreach (YoloIsolatedClsResult item in response.ClsResults)
+                results.Add(new ClsResult { ClassId = item.ClassId, Score = item.Score });
 
             return results;
         }
@@ -409,7 +439,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             this.modelType = modelType;
             this.deviceType = deviceType;
 
-            SendRequest(new YoloIsolatedRequest
+            YoloIsolatedResponse response = SendRequest(new YoloIsolatedRequest
             {
                 Command = "init",
                 ModelPath = modelPath,
@@ -421,6 +451,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                 NmsThreshold = nmsThreshold,
                 KeyPointNum = keyPointNum
             });
+            labels = response.Labels ?? new string[0];
         }
 
         /// <summary>
@@ -431,7 +462,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="deltaY">Y方向偏移。</param>
         /// <param name="needMaskBox">是否需要掩膜不规则框。</param>
         /// <returns>推理响应。</returns>
-        private YoloIsolatedResponse SendDetectRequest(Mat image, int deltaX, int deltaY, bool needMaskBox)
+        private YoloIsolatedResponse SendDetectRequest(Mat image, int deltaX, int deltaY, bool needMaskBox, int topK = 0)
         {
             if (image == null || image.Empty())
                 throw new InvalidOperationException("YOLO隔离worker输入图像为空。");
@@ -460,7 +491,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                     ImageStride = rowByteCount,
                     DeltaX = deltaX,
                     DeltaY = deltaY,
-                    NeedMaskBox = needMaskBox
+                    NeedMaskBox = needMaskBox,
+                    TopK = topK
                 };
 
                 return SendRequestCore(request);

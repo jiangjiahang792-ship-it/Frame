@@ -505,7 +505,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             minimumContrastNumeric.Minimum = 1; minimumContrastNumeric.Maximum = 255;
             modelParametersFlow.Controls.Remove(featureCountLabel); modelParametersFlow.Controls.Remove(featureCountNumeric);
             algorithmComboBox = new ComboBox { Name = "algorithmComboBox", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-            algorithmComboBox.Items.AddRange(new object[] { "第一版", "第二版（默认）" }); algorithmComboBox.SelectedIndex = 1;
+            algorithmComboBox.Items.AddRange(new object[] { "第一版", "第二版", "VM 轮廓算法" }); algorithmComboBox.SelectedIndex = 2;
             algorithmLabel = new Label { Text = "轮廓算法", AutoSize = true, Anchor = AnchorStyles.Left };
             modelParametersFlow.Controls.Add(algorithmLabel, 0, 6); modelParametersFlow.Controls.Add(algorithmComboBox, 1, 6);
             modelParametersFlow.AutoScroll = true; modelParametersFlow.RowStyles.Clear(); modelParametersFlow.RowCount = 13;

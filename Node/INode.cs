@@ -512,5 +512,7 @@ namespace TDJS_Vision.Node
         NewContourMatch,
         /// <summary>组合模式颜色识别，支持旋转搜索区与面积筛选。</summary>
         CombinationColor,
+        /// <summary>独立目标分类节点，输出整图 Top-K 类别与分数。</summary>
+        TargetClassification,
     }
 }

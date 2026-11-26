@@ -13,7 +13,7 @@ using TDJS_Vision.Node._1_Acquisition.ImageSource;
 using TDJS_Vision;
 using TDJS_Vision.Node._3_Detection.NewContourMatch;
 
-/// <summary>真实双版本原生库、尺度坐标及节点持久化回归。</summary>
+/// <summary>真实多版本原生库、尺度坐标及节点持久化回归。</summary>
 internal static class NewContourMatchTests
 {
     /// <summary>反射访问测试所需的内部会话和设计器字段。</summary>
@@ -85,7 +85,10 @@ internal static class NewContourMatchTests
         Check(restored.Templates[0].Model.ModelOptions.AlgorithmVersion==2,"模板包版本丢失");
         var parameters=new NodeParamNewContourMatch {Templates=restored.Templates,FindOptions=new FindOptions {MinimumScore=.6,MaximumMatches=2}};
         parameters.Templates.Add(new ContourTemplateDefinition {Name="同目标备用模板",Model=model.Copy()});
-        parameters=JsonConvert.DeserializeObject<NodeParamNewContourMatch>(JsonConvert.SerializeObject(parameters));
+        parameters.Templates[0].Model.ModelOptions.AlgorithmVersion = CreateModelOptions.VmAlgorithmVersion;
+        parameters = JsonConvert.DeserializeObject<NodeParamNewContourMatch>(JsonConvert.SerializeObject(parameters));
+        Check(parameters.Templates[0].Model.ModelOptions.AlgorithmVersion == CreateModelOptions.VmAlgorithmVersion &&
+            parameters.Templates[1].Model.ModelOptions.AlgorithmVersion == 2, "新旧算法在方案中的版本号未独立保存");
         var type=typeof(NativeShapeMatcher).Assembly.GetType("TDJS_Vision.Node._3_Detection.NewContourMatch.NewContourMatchSession");
         using(var session=(IDisposable)Activator.CreateInstance(type,Flags,null,new object[]{null},null))
         using(var image=Transform(template,0,1,1)) {
@@ -104,9 +107,11 @@ internal static class NewContourMatchTests
         Check(node is NodeNewContourMatch,"节点工厂未注册");
         var toolbox=File.ReadAllText("ToolTreeView.xml");
         Check(toolbox.Contains("Tag=\"NewContourMatch\""),"工具箱缺少新节点入口");
-        Check(NodeDisplayText.GetTypeName(NodeType.NewContourMatch)=="新版本轮廓模板匹配","节点名称不正确");
+        Check(NodeDisplayText.GetTypeName(NodeType.NewContourMatch)=="形状轮廓模板匹配","节点名称不正确");
         using(var form=(NodeParamFormNewContourMatch)node.ParamForm) {
             parameters.AllSearch=true;
+            // 生产节点的输出必须由 VM 模板产生，避免旧模板命中掩盖问题。
+            parameters.Templates.RemoveAt(1);
             var source=new NodeBase(2,"输入图像",process,NodeType.ImageSource);
             var owned=Transform(template,7,1.08,.94);
             var owner=new OutputImage {SrcImg=owned,Bitmaps=new List<Mat>{owned}};owner.TakeOwnership(owned);
@@ -115,7 +120,7 @@ internal static class NewContourMatchTests
             process.Connections.Add(new ProcessConnection {FromNodeId=2,ToNodeId=1});
             parameters.Text1="2.输入图像";parameters.Text2="输出图像";parameters.SourceNodeId=2;
             parameters.Templates[0].Model.ModelOptions.ScaleToleranceX=.15;parameters.Templates[0].Model.ModelOptions.ScaleToleranceY=.15;
-            form.Params=parameters;form.SetParam2Form();Check(((NodeParamNewContourMatch)form.Params).Templates.Count==2,"参数恢复丢失模板");
+            form.Params=parameters;form.SetParam2Form();Check(((NodeParamNewContourMatch)form.Params).Templates.Count==1,"参数恢复丢失模板");
             node.Run(CancellationToken.None,false).GetAwaiter().GetResult();
             var production=(NodeResultNewContourMatch)node.Result;
             Check(production.MatchCount==1 && production.Result.Contours.Count>0,"生产节点输出或轮廓绘制失败");
@@ -149,7 +154,7 @@ internal static class NewContourMatchTests
         using(var editor=new ContourTemplateEditor()) {
             editor.Show();Application.DoEvents();
             var combo=(ComboBox)editor.GetType().GetField("algorithmComboBox",Flags).GetValue(editor);
-            Check(combo.SelectedIndex==1 && combo.Items.Count==2,"默认算法或切换选项不正确");
+            Check(combo.SelectedIndex==2 && combo.Items.Count==3,"默认算法或切换选项不正确");
             ((TabControl)editor.GetType().GetField("editorParameterTabs",Flags).GetValue(editor)).SelectedIndex=1;Application.DoEvents();
             using(var bmp=new Bitmap(editor.Width,editor.Height)){editor.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));bmp.Save(Path.Combine(directory,"新版本轮廓编辑器.png"));}
             editor.Close();
@@ -158,7 +163,7 @@ internal static class NewContourMatchTests
     /// <summary>不连接设备的独立测试入口。</summary>
     [STAThread] private static int Main(string[] args)
     {
-        try { Application.EnableVisualStyles();Directory.CreateDirectory(args[0]);using(var template=Template()){Native(1,template);Native(2,template);Integration(template,args[0]);}Console.WriteLine("新版本轮廓匹配验证通过，断言数："+checks);return 0; }
+        try { Application.EnableVisualStyles();Directory.CreateDirectory(args[0]);using(var template=Template()){Native(1,template);Native(2,template);Native(CreateModelOptions.VmAlgorithmVersion,template);Integration(template,args[0]);}Console.WriteLine("新版本轮廓匹配验证通过，断言数："+checks);return 0; }
         catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
 }

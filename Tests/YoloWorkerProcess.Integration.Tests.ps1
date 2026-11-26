@@ -8,7 +8,13 @@ param(
 
     [string]$TransportImagePath,
 
-    [int]$TransportCycles = 0
+    [int]$TransportCycles = 0,
+
+    [int]$ModelTypeValue = 0,
+
+    [int]$DeviceTypeValue = 0,
+
+    [int]$TopK = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -97,6 +103,14 @@ $startInfo.RedirectStandardError = $true
 $startInfo.CreateNoWindow = $true
 $startInfo.StandardOutputEncoding = [System.Text.Encoding]::UTF8
 $startInfo.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+if ($DeviceTypeValue -eq 1) {
+    $gpuRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $ExecutablePath)) "YoloGPUDll"
+    $gpuRuntime = Join-Path $gpuRoot "1050tidll"
+    if (-not (Test-Path -LiteralPath $gpuRuntime -PathType Container)) {
+        throw "YOLO GPU测试运行环境不存在：$gpuRuntime"
+    }
+    $startInfo.EnvironmentVariables["PATH"] = "$gpuRuntime;$gpuRoot;" + $startInfo.EnvironmentVariables["PATH"]
+}
 
 $process = New-Object System.Diagnostics.Process
 $process.StartInfo = $startInfo
@@ -211,8 +225,8 @@ try {
         $initJson = @{
             Command = "init"
             ModelPath = $ModelPath
-            ModelType = 0
-            DeviceType = 0
+            ModelType = $ModelTypeValue
+            DeviceType = $DeviceTypeValue
             ClassNames = @()
             InputSize = 640
             ScoreThreshold = 0.3
@@ -231,8 +245,8 @@ try {
         $imageView.WriteArray(0L, [byte[]]$image.Bytes, 0, $image.Bytes.Length)
         $detectJson = @{
             Command = "detect"
-            ModelType = 0
-            DeviceType = 0
+            ModelType = $ModelTypeValue
+            DeviceType = $DeviceTypeValue
             ScoreThreshold = 0.3
             NmsThreshold = 0.5
             Rows = $image.Rows
@@ -245,14 +259,26 @@ try {
             DeltaX = 0
             DeltaY = 0
             NeedMaskBox = $true
+            TopK = $TopK
         } | ConvertTo-Json -Compress
         $detectResponse = Send-WorkerRequest $process $input $detectJson 30000
         if (-not $detectResponse.Success) {
             throw "YOLO worker inference failed: $($detectResponse.Error)"
         }
 
-        $resultCount = @($detectResponse.DetResults).Count
-        Write-Host "YOLO worker model inference checks passed. Detection count: $resultCount"
+        if ($ModelTypeValue -eq 4) {
+            $classificationResults = @($detectResponse.ClsResults)
+            if ($classificationResults.Count -eq 0 -or
+                [int]$classificationResults[0].ClassId -ne 283 -or
+                [Math]::Abs([double]$classificationResults[0].Score - 0.12) -gt 0.02) {
+                throw "YOLO worker CLS result mismatch: $($detectResponse | ConvertTo-Json -Compress)"
+            }
+            Write-Host "YOLO worker CLS inference checks passed. Top1=$($classificationResults[0].ClassId), Score=$($classificationResults[0].Score)"
+        }
+        else {
+            $resultCount = @($detectResponse.DetResults).Count
+            Write-Host "YOLO worker model inference checks passed. Detection count: $resultCount"
+        }
     }
 
     $input.Dispose()

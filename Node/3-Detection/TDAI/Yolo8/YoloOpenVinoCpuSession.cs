@@ -3,6 +3,7 @@ using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using Point = OpenCvSharp.Point;
@@ -289,6 +290,24 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         }
 
         /// <summary>
+        /// 执行目标分类推理并返回按分数降序排列的前若干项。
+        /// </summary>
+        /// <param name="image">输入图像。</param>
+        /// <param name="scoreThreshold">得分阈值，由原生分类后处理使用。</param>
+        /// <param name="nmsThreshold">保留 ABI 参数，分类任务不使用。</param>
+        /// <param name="topK">最多返回的类别数量；小于等于零时返回空集合。</param>
+        /// <returns>分类结果集合。</returns>
+        public List<ClsResult> Classify(Mat image, float scoreThreshold, float nmsThreshold, int topK)
+        {
+            YoloOpenVinoInferenceResult inferenceResult = Infer(image, scoreThreshold, nmsThreshold, false);
+            // 当前 native CLS 会返回完整分类概率，即使传入阈值也不会主动过滤。
+            // 在统一托管出口再次执行阈值过滤，确保 CPU、TensorRT GPU 和隔离 worker 行为一致。
+            return inferenceResult.GetTopK(topK)
+                .Where(item => item.Score >= scoreThreshold)
+                .ToList();
+        }
+
+        /// <summary>
         /// 释放CPU模型会话。
         /// </summary>
         public void Dispose()
@@ -385,10 +404,30 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             };
 
             CopyObjects(nativeResult, result);
+            CopyClasses(nativeResult, result);
             CopyKeypoints(nativeResult, result);
             if (copyMasks)
                 CopyMasks(nativeResult, result);
             return result;
+        }
+
+        /// <summary>
+        /// 在原生结果释放前复制分类数组，避免托管层持有悬空指针。
+        /// </summary>
+        /// <param name="nativeResult">原生推理结果。</param>
+        /// <param name="result">托管推理结果。</param>
+        private static void CopyClasses(YoloResult nativeResult, YoloOpenVinoInferenceResult result)
+        {
+            if (nativeResult.Classes == IntPtr.Zero || nativeResult.ClassCount <= 0)
+                return;
+
+            int classSize = Marshal.SizeOf(typeof(YoloClassResult));
+            for (int i = 0; i < nativeResult.ClassCount; i++)
+            {
+                IntPtr currentPtr = new IntPtr(nativeResult.Classes.ToInt64() + i * classSize);
+                YoloClassResult nativeClass = Marshal.PtrToStructure<YoloClassResult>(currentPtr);
+                result.Classes.Add(new ClsResult { ClassId = nativeClass.ClassId, Score = nativeClass.Score });
+            }
         }
 
         /// <summary>
@@ -1196,6 +1235,19 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         }
 
         /// <summary>
+        /// 原生分类结果结构；布局必须与 native ABI 的 int、float 顺序一致。
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct YoloClassResult
+        {
+            /// <summary>类别编号。</summary>
+            public int ClassId;
+
+            /// <summary>分类分数。</summary>
+            public float Score;
+        }
+
+        /// <summary>
         /// 新版YOLO推理结果结构。
         /// </summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -1435,6 +1487,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public List<YoloOpenVinoCpuSession.YoloObject> Objects { get; private set; }
 
         /// <summary>
+        /// 已从原生内存复制的分类结果集合。
+        /// </summary>
+        public List<ClsResult> Classes { get; private set; }
+
+        /// <summary>
         /// 关键点集合。
         /// </summary>
         public List<YoloOpenVinoCpuSession.YoloKeypoint> Keypoints { get; private set; }
@@ -1450,8 +1507,22 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public YoloOpenVinoInferenceResult()
         {
             Objects = new List<YoloOpenVinoCpuSession.YoloObject>();
+            Classes = new List<ClsResult>();
             Keypoints = new List<YoloOpenVinoCpuSession.YoloKeypoint>();
             Masks = new List<byte[]>();
+        }
+
+        /// <summary>
+        /// 获取按分数降序排列的 Top-K 分类结果。
+        /// </summary>
+        /// <param name="topK">返回上限；小于等于零时返回空集合。</param>
+        /// <returns>独立的分类结果列表。</returns>
+        public List<ClsResult> GetTopK(int topK)
+        {
+            if (topK <= 0 || Classes.Count == 0)
+                return new List<ClsResult>();
+
+            return Classes.OrderByDescending(item => item.Score).Take(topK).ToList();
         }
     }
 }

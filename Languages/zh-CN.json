@@ -1,4 +1,6 @@
 {
+  "第二版": "第二版",
+  "VM 轮廓算法": "VM 轮廓算法",
   "磁盘空间占用：{0:F2}%": "磁盘空间占用：{0:F2}%",
   "磁盘空间占用：正在读取……": "磁盘空间占用：正在读取……",
   "截取显示": "截取显示",
@@ -281,7 +283,7 @@
   "ProcessNew.NodeType.LocalPicture": "本地图像",
   "ProcessNew.NodeType.PLCRead": "PLC读取",
   "ProcessNew.NodeType.PLCWrite": "PLC写入",
-  "ProcessNew.NodeType.AITD": "目标分类",
+  "ProcessNew.NodeType.AITD": "AI目标检测",
   "ProcessNew.NodeType.UnsupervisedDetection": "无监督检测",
   "ProcessNew.NodeType.LargeModelDetection": "大模型调用",
   "ProcessNew.NodeType.ImageSave": "保存图片",
@@ -689,6 +691,7 @@
   "PLC读取": "PLC读取",
   "PLC写入": "PLC写入",
   "目标分类": "目标分类",
+  "AI目标检测": "AI目标检测",
   "无监督检测": "无监督检测",
   "大模型调用": "大模型调用",
   "保存图片": "保存图片",

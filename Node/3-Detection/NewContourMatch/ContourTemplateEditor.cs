@@ -340,6 +340,10 @@ public partial class ContourTemplateEditor : FormBase
         createModelButton.Enabled = ready && _image != null;
         brushSizeNumeric.Enabled = !busy;
         contrastNumeric.Enabled = !busy && !autoContrastCheckBox.Checked;
+        // VM 自动选择角度步长，建模使用单阈值。
+        bool usesVm = algorithmComboBox.SelectedIndex + 1 == CreateModelOptions.VmAlgorithmVersion;
+        angleStepNumeric.Enabled = !busy && !usesVm;
+        lowThresholdNumeric.Enabled = !busy && !usesVm;
         UpdateRegionActions(busy);
     }
 

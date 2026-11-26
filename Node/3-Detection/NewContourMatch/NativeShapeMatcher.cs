@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
+using NativeDispatch = TDJS_Vision.Node._3_Detection.NewContourMatch.ShapeMatcherNativeDispatch;
 using OpenCvSharp;
 
 namespace TDJS_Vision.Node._3_Detection.NewContourMatch
@@ -34,7 +35,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         /// <summary>防止释放后重新创建句柄。</summary>
         private bool _disposed;
         /// <summary>获取已建模状态，不触发DLL加载。</summary>
-        public bool HasModel { get { return !_disposed && _handle != null && !_handle.IsClosed && NativeMethods.HasModel(_handle) != 0; } }
+        public bool HasModel { get { return !_disposed && _handle != null && !_handle.IsClosed && NativeDispatch.HasModel(_handle) != 0; } }
         /// <summary>读取实际阈值。</summary>
         public double ModelContrast
         {
@@ -42,7 +43,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             {
                 if (!HasModel) return 0;
                 double contrast;
-                if (NativeMethods.GetModelContrast(_handle, out contrast) == 0) throw NativeError("读取模型阈值失败");
+                if (NativeDispatch.GetModelContrast(_handle, out contrast) == 0) throw NativeError("读取模型阈值失败");
                 return contrast;
             }
         }
@@ -52,10 +53,14 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         {
             if (options == null) throw new ArgumentNullException(nameof(options));
             ValidateAngles(options.AngleStartDegrees, options.AngleEndDegrees);
-            if ((options.AlgorithmVersion != 1 && options.AlgorithmVersion != 2) || options.AutoContrast ||
+            bool usesVm = options.AlgorithmVersion == CreateModelOptions.VmAlgorithmVersion;
+            if (usesVm && (options.ScaleToleranceX > .5 || options.ScaleToleranceY > .5 ||
+                options.TimeoutMilliseconds > 10000 || options.MinimumContourLength > 10000))
+                throw new ArgumentException("VM 算法的缩放容差上限为 0.50，搜索超时上限为 10000 毫秒，最小轮廓长度上限为 10000。");
+            if (options.AlgorithmVersion < 1 || options.AlgorithmVersion > CreateModelOptions.VmAlgorithmVersion || options.AutoContrast ||
                 !ContourCompatibility.IsFinite(options.ScaleToleranceX) || options.ScaleToleranceX < 0 || options.ScaleToleranceX >= 1 ||
                 !ContourCompatibility.IsFinite(options.ScaleToleranceY) || options.ScaleToleranceY < 0 || options.ScaleToleranceY >= 1 ||
-                !ContourCompatibility.IsFinite(options.LowThreshold) || options.LowThreshold <= 0 || options.LowThreshold >= options.Contrast || options.Contrast > 255 ||
+                !ContourCompatibility.IsFinite(options.LowThreshold) || (!usesVm && (options.LowThreshold <= 0 || options.LowThreshold >= options.Contrast)) || options.Contrast > 255 ||
                 !ContourCompatibility.IsFinite(options.MinimumContourLength) || options.MinimumContourLength < 0 || options.TimeoutMilliseconds < 0 ||
                 options.MinimumContrast < 1 || options.MinimumContrast > 255)
                 throw new ArgumentException("请检查算法版本、轮廓阈值、缩放容差及超时设置。");
@@ -110,15 +115,15 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         }
 
         /// <summary>首次调用时加载原生实例，并检查ABI版本。</summary>
-        private void EnsureHandle()
+        private void EnsureHandle(bool usesVm)
         {
             if (_disposed) throw new ObjectDisposedException(nameof(NativeShapeMatcher));
             if (_handle != null) return;
             if (!Environment.Is64BitProcess) throw new InvalidOperationException("形状轮廓模板匹配需要64位进程。");
-            if (NativeMethods.GetAbiVersion() != 2) throw new InvalidOperationException("形状轮廓模板匹配DLL版本不兼容。");
-            IntPtr pointer = NativeMethods.Create();
+            if ((usesVm ? VmNativeMethods.GetAbiVersion() : NativeMethods.GetAbiVersion()) != 2) throw new InvalidOperationException("形状轮廓模板匹配DLL版本不兼容。");
+            IntPtr pointer = usesVm ? VmNativeMethods.Create() : NativeMethods.Create();
             if (pointer == IntPtr.Zero) throw new InvalidOperationException("无法创建形状轮廓模板匹配实例。");
-            _handle = new ShapeMatcherSafeHandle(pointer);
+            _handle = new ShapeMatcherSafeHandle(pointer, usesVm);
         }
 
         /// <summary>按Demo参数直接创建模型；生产会话使用新实例成功后再替换旧实例。</summary>
@@ -136,7 +141,20 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             if (roi.Width < 8 || roi.Height < 8 || roi.X < 0 || roi.Y < 0 ||
                 (long)roi.X + roi.Width > image.Width || (long)roi.Y + roi.Height > image.Height)
                 throw new ArgumentException("模板ROI必须位于图像内，且至少为8×8像素。");
-            EnsureHandle();
+            bool usesVm = options.AlgorithmVersion == CreateModelOptions.VmAlgorithmVersion;
+            if (_handle != null && _handle.UsesVm != usesVm)
+            {
+                // 只有新后端建模成功后才转移句柄，失败时保留当前模板。
+                using (var candidate = new NativeShapeMatcher())
+                {
+                    candidate.CreateMaskedModel(image, roi, options, mask);
+                    var previous = _handle;
+                    _handle = candidate._handle;
+                    candidate._handle = previous;
+                }
+                return;
+            }
+            EnsureHandle(usesVm);
             double nativeAngleStart;
             double nativeAngleEnd;
             NormalizeNativeAngles(options.AngleStartDegrees, options.AngleEndDegrees, out nativeAngleStart, out nativeAngleEnd);
@@ -144,7 +162,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             try
             {
             if (mask != null) pinned = GCHandle.Alloc(mask, GCHandleType.Pinned);
-            if (NativeMethods.CreateModel(_handle, image.Data, image.Width, image.Height, checked((int)image.Step()), image.Channels(),
+            if (NativeDispatch.CreateModel(_handle, image.Data, image.Width, image.Height, checked((int)image.Step()), image.Channels(),
                 roi.X, roi.Y, roi.Width, roi.Height, options.PyramidLevels, nativeAngleStart, nativeAngleEnd,
                 options.AngleStepDegrees, options.Metric == ShapeMetric.忽略极性 ? "ignore_polarity" : "use_polarity",
                 options.AutoContrast ? 0 : options.Contrast, options.MinimumContrast, options.FeatureCount,
@@ -161,7 +179,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             if (!HasModel) throw new InvalidOperationException("请先创建模板。");
             if (width <= 0 || height <= 0 || mask == null || mask.Length != checked(width * height))
                 throw new ArgumentException("删除遮罩尺寸与模板不一致。");
-            if (NativeMethods.EraseFeatures(_handle, mask, width, height, width) == 0)
+            if (NativeDispatch.EraseFeatures(_handle, mask, width, height, width) == 0)
                 throw NativeError("删除特征失败，至少需要保留8个特征");
         }
 
@@ -170,10 +188,10 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         {
             if (!HasModel) return Array.Empty<PointF>();
             int count;
-            if (NativeMethods.GetFeatures(_handle, null, 0, out count) == 0) throw NativeError("读取模板特征失败");
+            if (NativeDispatch.GetFeatures(_handle, null, 0, out count) == 0) throw NativeError("读取模板特征失败");
             float[] xy = new float[checked(count * 2)];
             int written;
-            if (NativeMethods.GetFeatures(_handle, xy, count, out written) == 0) throw NativeError("复制模板特征失败");
+            if (NativeDispatch.GetFeatures(_handle, xy, count, out written) == 0) throw NativeError("复制模板特征失败");
             PointF[] result = new PointF[written];
             for (int i = 0; i < written; i++) result[i] = new PointF(xy[i * 2], xy[i * 2 + 1]);
             return result;
@@ -184,9 +202,9 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         {
             if (!HasModel) return Array.Empty<PointF[]>();
             int count;
-            if (NativeMethods.GetContours(_handle, null, null, 0, out count) == 0) throw NativeError("读取模板轮廓失败");
+            if (NativeDispatch.GetContours(_handle, null, null, 0, out count) == 0) throw NativeError("读取模板轮廓失败");
             float[] xy = new float[checked(count * 2)]; int[] ids = new int[count]; int written;
-            if (NativeMethods.GetContours(_handle, xy, ids, count, out written) == 0) throw NativeError("复制模板轮廓失败");
+            if (NativeDispatch.GetContours(_handle, xy, ids, count, out written) == 0) throw NativeError("复制模板轮廓失败");
             var paths = new List<PointF[]>();
             for (int first = 0; first < written;)
             {
@@ -212,7 +230,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             try
             {
                 int count;
-                if (NativeMethods.Find(_handle, image.Data, image.Width, image.Height, checked((int)image.Step()), image.Channels(),
+                if (NativeDispatch.Find(_handle, image.Data, image.Width, image.Height, checked((int)image.Step()), image.Channels(),
                     nativeAngleStart, nativeAngleEnd, options.MinimumScore, options.MaximumMatches,
                     options.MaximumOverlap, options.SubPixel ? 1 : 0, options.PyramidLevels, (int)options.Mode,
                     pin.AddrOfPinnedObject(), buffer.Length, out count) == 0) throw NativeError("轮廓搜索失败");
@@ -232,7 +250,7 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         /// <summary>解码原生UTF-8错误消息，不依赖.NET 8的封送API。</summary>
         private Exception NativeError(string operation)
         {
-            IntPtr pointer = NativeMethods.GetLastMessage(_handle);
+            IntPtr pointer = NativeDispatch.GetLastMessage(_handle);
             string detail = "未知原生错误";
             if (pointer != IntPtr.Zero)
             {

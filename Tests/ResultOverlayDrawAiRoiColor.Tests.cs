@@ -123,7 +123,7 @@ internal static class ResultOverlayDrawAiRoiColorTests
         AlgorithmResult display = Draw(owner, parameter);
         CheckGeometry(result.AlgorithmResult, display);
         Check(!display.IsAllOk, "保留单框颜色不能把整体NG改成OK。");
-        Check(display.Texts.Any(text => text.Color == Color.Green) && display.Texts.Any(text => text.Color == Color.Red), "文本必须保留单项颜色。");
+        Check(display.Texts.Any(text => text.Color.ToArgb() == Color.Green.ToArgb()) && display.Texts.Any(text => text.Color.ToArgb() == Color.Red.ToArgb()), "文本必须保留单项颜色。");
         foreach (int angle in new[] { 90, 180, 270 })
         {
             var rotated = (AlgorithmResult)Invoke("ResultOverlayDraw.ResultOverlayDrawBuilder", "RotateDisplayResult", display, 800, 600, angle);
@@ -156,7 +156,7 @@ internal static class ResultOverlayDrawAiRoiColorTests
                 parameter.Items[0].SourceText2 = path;
                 var display = Draw(owner, parameter);
                 CheckGeometry(result.AlgorithmResult, display);
-                Check(display.Texts.Count == 0 && display.Lines[0].Color == Color.Green, "自动ROI只复制几何并保留元素颜色。");
+                Check(display.Texts.Count == 0 && display.Lines[0].Color.ToArgb() == Color.Green.ToArgb(), "自动ROI只复制几何并保留元素颜色。");
                 Check(display.Rects.All(rect => rect.LineWidth == 3), "用户线宽未生效。");
             }
         }

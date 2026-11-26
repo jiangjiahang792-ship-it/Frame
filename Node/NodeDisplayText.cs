@@ -16,6 +16,7 @@ namespace TDJS_Vision.Node
             { NodeType.ImageShow3D, "3D图像显示" },
             { NodeType.ResultSend, "结果发送" },
             { NodeType.CombinationColor, "组合颜色识别" },
+            { NodeType.TargetClassification, "目标分类" },
             { NodeType.UNKNOWN, "未知节点" }
         };
 

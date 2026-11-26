@@ -16,7 +16,7 @@ $requestType = $assembly.GetType($namespace + "YoloIsolatedRequest", $true)
 $modelField = $workerType.GetField("currentModel", [System.Reflection.BindingFlags]"NonPublic, Static")
 $handleRequest = $workerType.GetMethod("HandleRequest", [System.Reflection.BindingFlags]"NonPublic, Static")
 
-foreach ($name in @("Yolo8Det", "Yolo8Obb", "Yolo8Seg", "Yolo8Pose")) {
+foreach ($name in @("Yolo8Det", "Yolo8Obb", "Yolo8Seg", "Yolo8Pose", "Yolo8Cls")) {
     $modelType = $assembly.GetType($namespace + $name, $true)
     $model = [System.Activator]::CreateInstance($modelType)
     $model.ScoreThreshold = [float]0.35
@@ -41,4 +41,4 @@ foreach ($name in @("Yolo8Det", "Yolo8Obb", "Yolo8Seg", "Yolo8Pose")) {
     }
 }
 
-Write-Host "YOLO worker threshold update checks passed for DET, OBB, SEG and POSE."
+Write-Host "YOLO worker threshold update checks passed for DET, OBB, SEG, POSE and CLS."

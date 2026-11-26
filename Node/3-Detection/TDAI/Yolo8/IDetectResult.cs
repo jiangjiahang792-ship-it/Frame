@@ -6,6 +6,19 @@ using Point = OpenCvSharp.Point;
 
 namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
 {
+    /// <summary>
+    /// 分类模型的单个类别结果。
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ClsResult
+    {
+        /// <summary>类别编号。</summary>
+        public int ClassId;
+
+        /// <summary>分类分数。</summary>
+        public float Score;
+    }
+
     // 定义DetResult结构体
     [StructLayout(LayoutKind.Sequential)]
     public struct DetResult

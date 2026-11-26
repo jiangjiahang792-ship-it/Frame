@@ -1,4 +1,5 @@
 ﻿using TDJS_Vision.Node._6_LogicTool.MultiCondition;
+using TDJS_Vision.Node._6_LogicTool.ArithmeticOperation;
 using TDJS_Vision.Node._6_LogicTool.CompositeModule;
 using Logger;
 using OpenCvSharp;
@@ -673,8 +674,16 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
 
         private static bool TryReadDrawItemValue(NodeBase owner, ResultOverlayDrawItem item, out object value, out NodeBase sourceNode)
         {
+            return TryReadDrawItemValueWithPath(owner, item, out value, out sourceNode, out _);
+        }
+
+        /// <summary>读取绘制项及其实际结果路径，模块端口解析为内部变量路径。</summary>
+        private static bool TryReadDrawItemValueWithPath(NodeBase owner, ResultOverlayDrawItem item, out object value,
+            out NodeBase sourceNode, out string sourcePath)
+        {
             value = null;
             sourceNode = null;
+            sourcePath = item?.SourceText2;
             if (owner == null || owner.Process == null || item == null || string.IsNullOrWhiteSpace(item.SourceText1))
                 return false;
 
@@ -702,7 +711,7 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                 {
                     value = dynamicValue;
                     // 保留内部测量的判定回写和颜色，不能将外层模块当作测量结果。
-                    sourceNode = CompositeSubscriptionResolver.Resolve(node, item.SourceText2, out _) ?? node;
+                    sourceNode = CompositeSubscriptionResolver.Resolve(node, item.SourceText2, out sourcePath) ?? node;
                     return true;
                 }
 
@@ -936,6 +945,7 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
             }
             List<string> texts = new List<string>();
             bool usePrefix = false;
+            string sourcePath = null;
             object sourceValue = null;
             NodeBase sourceNode = null;
             if (item.UseManualText || string.IsNullOrWhiteSpace(item.SourceText1))
@@ -944,7 +954,7 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
             }
             else
             {
-                if (!TryReadDrawItemValue(owner, item, out sourceValue, out sourceNode))
+                if (!TryReadDrawItemValueWithPath(owner, item, out sourceValue, out sourceNode, out sourcePath))
                 {
                     AppendMissingResultText(displayResult, item, sourceNode);
                     return;
@@ -974,7 +984,10 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                 usePrefix = !string.IsNullOrEmpty(item.TextPrefix);
             }
 
-            bool isOk = ResolveAutomaticJudgeOk(sourceValue, sourceNode == null ? null : sourceNode.Result);
+            // 数值变量优先使用自身判定；算法结果已在上方按检测项独立着色。
+            var arithmetic = sourceNode?.Result as NodeResultArithmeticOperation;
+            bool isOk = arithmetic?.ReadVariableJudgment(sourcePath)
+                ?? ResolveAutomaticJudgeOk(sourceValue, sourceNode?.Result);
             displayResult.IsAllOk = displayResult.IsAllOk && isOk;
             Color drawColor = isOk ? param.OkColor : param.NgColor;
             foreach (string text in texts.Where(t => !string.IsNullOrWhiteSpace(t)))

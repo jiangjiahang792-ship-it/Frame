@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 
@@ -69,6 +70,27 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
         [SubscriptionOutput(Visibility = SubscriptionOutputVisibility.Hidden)]
         [DisplayName("默认变量名")]
         public string DefaultVariableName { get; set; }
+
+        /// <summary>保存本轮各变量独立的判定，同一变量的多个条件按与合并。</summary>
+        private readonly ConcurrentDictionary<string, bool> _variableJudgments =
+            new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>对当前结果中的动态变量累积条件判定。</summary>
+        internal void ApplyVariableJudgment(string path, bool matched)
+        {
+            string name = DynamicResultVariableResolver.ExtractVariableName(path);
+            if (!TryGetDynamicVariable(name, out _))
+                return;
+
+            _variableJudgments.AddOrUpdate(name, matched, (_, previous) => previous && matched);
+        }
+
+        /// <summary>读取指定动态变量的判定；当前轮没有判定时返回空。</summary>
+        internal bool? ReadVariableJudgment(string path)
+        {
+            string name = DynamicResultVariableResolver.ExtractVariableName(path);
+            return name != null && _variableJudgments.TryGetValue(name, out bool matched) ? (bool?)matched : null;
+        }
 
         /// <summary>
         /// 运行信息或失败原因。

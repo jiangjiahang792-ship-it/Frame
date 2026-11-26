@@ -1539,6 +1539,18 @@
     <Compile Include="Node\3-Detection\QRScan\Recognition\Services\OpenCvDotCodeDecoder.cs" />
     <Compile Include="Node\3-Detection\QRScan\Recognition\Services\OpenCvDpmGridDecoder.cs" />
     <Compile Include="Node\3-Detection\TDAI\Yolo8\Yolo8Det.cs" />
+    <Compile Include="Node\3-Detection\TDAI\Yolo8\Yolo8Cls.cs" />
+    <Compile Include="Node\3-Detection\TargetClassification\NodeParamTargetClassification.cs" />
+    <Compile Include="Node\3-Detection\TargetClassification\NodeResultTargetClassification.cs" />
+    <Compile Include="Node\3-Detection\TargetClassification\NodeTargetClassification.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Node\3-Detection\TargetClassification\ParamFormTargetClassification.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Node\3-Detection\TargetClassification\ParamFormTargetClassification.Designer.cs">
+      <DependentUpon>ParamFormTargetClassification.cs</DependentUpon>
+    </Compile>
     <Compile Include="Node\5-EquipmentCommunication\AIResultSend\ParamFormSignalSend.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -2403,6 +2415,21 @@
     <Content Include="dll\FastColoredTextBox.dll" />
     <Content Include="dll\HslCommunication.dll" />
     <Content Include="dll\Mv3dLpNet.dll" />
+    <Content Include="Native\ContourMatchVMRuntime\ContourMatchVMNative.dll" Condition="'$(Platform)' == 'x64'">
+      <Link>ContourMatchVMNative.dll</Link>
+      <TargetPath>ContourMatchVMNative.dll</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\ContourMatchVMRuntime\OpenCV-LICENSE.txt" Condition="'$(Platform)' == 'x64'">
+      <Link>OpenCV-LICENSE.txt</Link>
+      <TargetPath>OpenCV-LICENSE.txt</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\ContourMatchVMRuntime\opencv_world480.dll" Condition="'$(Platform)' == 'x64'">
+      <Link>opencv_world480.dll</Link>
+      <TargetPath>opencv_world480.dll</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Native\NewContourMatchNative.dll">
       <Link>NewContourMatchNative.dll</Link>
       <TargetPath>NewContourMatchNative.dll</TargetPath>

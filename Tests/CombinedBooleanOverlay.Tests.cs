@@ -9,6 +9,7 @@ using TDJS_Vision;
 using TDJS_Vision.Node;
 using TDJS_Vision.Node._1_Acquisition.ImageSource;
 using TDJS_Vision.Node._3_Detection.TDAI;
+using TDJS_Vision.Node._6_LogicTool.ArithmeticOperation;
 using TDJS_Vision.Node._6_LogicTool.MultiCondition;
 using TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw;
 
@@ -24,6 +25,55 @@ internal static class CombinedBooleanOverlayTests
     private static void Check(bool value, string message)
     {
         if (!value) throw new Exception(message);
+    }
+
+    /// <summary>通过实际多条件评价和绘制构建器验证同一节点的变量独立判色。</summary>
+    private static void VerifyArithmeticVariableColors()
+    {
+        var process = new Process("变量颜色回归") { HasCanvasGraph = true };
+        using (var arithmetic = new NodeBase(1, "四则运算", process, NodeType.ArithmeticOperation))
+        using (var condition = new NodeMultiCondition(2, "多条件", process, NodeType.MultiCondition))
+        using (var overlay = new NodeResultOverlayDraw(3, "绘制", process, NodeType.ResultOverlayDraw))
+        {
+            process.Nodes.AddRange(new NodeBase[] { arithmetic, condition, overlay });
+            process.Connections.Add(new ProcessConnection { FromNodeId = 1, ToNodeId = 2 });
+            process.Connections.Add(new ProcessConnection { FromNodeId = 2, ToNodeId = 3 });
+            var result = new NodeResultArithmeticOperation
+            {
+                Variables = new Dictionary<string, double> { ["V1"] = 1, ["V2"] = 2 }
+            };
+            typeof(NodeBase).GetProperty("Result").SetValue(arithmetic, result);
+            arithmetic.SetStatus(NodeStatus.Successful, "0");
+
+            var conditions = new NodeParamMultiCondition();
+            conditions.Conditions.Add(new MultiConditionItem { Name = "V1下限", SourceNodeId = 1,
+                PropertyPath = "$variable:V1", Operator = MultiConditionOperator.GreaterThan, Value1 = "1" });
+            conditions.Conditions.Add(new MultiConditionItem { Name = "V1上限", SourceNodeId = 1,
+                PropertyPath = "$variable:V1", Operator = MultiConditionOperator.LessThan, Value1 = "3" });
+            conditions.Conditions.Add(new MultiConditionItem { Name = "V2下限", SourceNodeId = 1,
+                PropertyPath = "$variable:V2", Operator = MultiConditionOperator.GreaterThan, Value1 = "1" });
+            var evaluator = typeof(NodeMultiCondition).Assembly.GetType(
+                "TDJS_Vision.Node._6_LogicTool.MultiCondition.MultiConditionEvaluator");
+            evaluator.GetMethod("Evaluate").Invoke(null, new object[] { condition, conditions, null });
+            Check(!result.JudgeOk, "四则运算总判定应保持NG");
+
+            var parameter = new NodeParamResultOverlayDraw();
+            foreach (string variable in new[] { "V1", "V2" })
+                parameter.Items.Add(new ResultOverlayDrawItem { UseManualText = false,
+                    SourceText1 = "1.四则运算", SourceText2 = "$variable:" + variable });
+            var display = (AlgorithmResult)Build.Invoke(null, new object[] { overlay, parameter, null });
+            Check(display.Texts.Select(text => text.Text).SequenceEqual(new[] { "1", "2" }),
+                "变量数值文本读取错误");
+            Check(display.Texts.Select(text => text.Color.ToArgb()).SequenceEqual(
+                new[] { Color.Red.ToArgb(), Color.Green.ToArgb() }), "V1应显示红色，V2应显示绿色");
+
+            var nextResult = new NodeResultArithmeticOperation { Variables = result.Variables };
+            typeof(NodeBase).GetProperty("Result").SetValue(arithmetic, nextResult);
+            display = (AlgorithmResult)Build.Invoke(null, new object[] { overlay, parameter, null });
+            Check(display.Texts.Count == 2 && display.Texts.All(text => text.Color.ToArgb() == Color.Green.ToArgb()),
+                "新一轮结果不应沿用旧判定");
+        }
+        Console.WriteLine("四则运算变量独立颜色通过");
     }
 
     /// <summary>读取测试窗体私有控件。</summary>
@@ -51,6 +101,7 @@ internal static class CombinedBooleanOverlayTests
     private static void Run()
     {
         LanguageManager.Initialize();
+        VerifyArithmeticVariableColors();
         var process = new Process("组合布尔回归") { HasCanvasGraph = true };
         using (var first = new NodeMultiCondition(1, "多条件判断", process, NodeType.MultiCondition))
         using (var second = new NodeBase(2, "AI检测", process, NodeType.AITD))

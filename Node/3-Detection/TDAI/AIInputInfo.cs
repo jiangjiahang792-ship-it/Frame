@@ -157,7 +157,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         /// <summary>
         /// 姿态估计
         /// </summary>
-        POSE
+        POSE,
+        /// <summary>
+        /// 目标分类
+        /// </summary>
+        CLS
     }
     /// <summary>
     /// AI推理的设备类型

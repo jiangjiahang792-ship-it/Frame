@@ -846,6 +846,7 @@ namespace TDJS_Vision.Forms.ProcessNew
                 case NodeType.BlobAnalysis:
                     return Color.FromArgb(18, 132, 219);
                 case NodeType.AITD:
+                case NodeType.TargetClassification:
                 case NodeType.LineFind:
                 case NodeType.CircleFind:
                 case NodeType.QRScan:
@@ -950,6 +951,7 @@ namespace TDJS_Vision.Forms.ProcessNew
                 case NodeType.ImagePreprocess:
                     return "PR";
                 case NodeType.AITD:
+                case NodeType.TargetClassification:
                     return "AI";
                 case NodeType.LineFind:
                     return "LN";

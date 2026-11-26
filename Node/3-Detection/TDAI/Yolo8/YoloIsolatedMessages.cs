@@ -117,6 +117,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// 获取或设置SEG是否需要计算掩膜不规则框。
         /// </summary>
         public bool NeedMaskBox { get; set; }
+
+        /// <summary>
+        /// 获取或设置分类任务返回的最大类别数量。
+        /// </summary>
+        public int TopK { get; set; }
     }
 
     /// <summary>
@@ -155,6 +160,16 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public YoloIsolatedPoseResult PoseResult { get; set; }
 
         /// <summary>
+        /// 获取或设置 CLS 分类结果。
+        /// </summary>
+        public List<YoloIsolatedClsResult> ClsResults { get; set; }
+
+        /// <summary>
+        /// 获取或设置模型元数据中按类别编号排列的标签名称。
+        /// </summary>
+        public string[] Labels { get; set; }
+
+        /// <summary>
         /// 获取或设置共享图像传输校验时的全部通道像素和。
         /// </summary>
         public double SharedImageValueSum { get; set; }
@@ -182,6 +197,18 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
 
         /// <summary>矩形高度。</summary>
         public int Height { get; set; }
+    }
+
+    /// <summary>
+    /// 隔离 worker 分类结果 DTO。
+    /// </summary>
+    internal sealed class YoloIsolatedClsResult
+    {
+        /// <summary>类别编号。</summary>
+        public int ClassId { get; set; }
+
+        /// <summary>分类分数。</summary>
+        public float Score { get; set; }
     }
 
     /// <summary>

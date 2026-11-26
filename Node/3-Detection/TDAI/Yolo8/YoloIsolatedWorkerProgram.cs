@@ -133,7 +133,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                     return ValidateSharedImage(request);
                 case "init":
                     InitializeModel(request);
-                    return Success();
+                    return SuccessWithLabels();
                 case "update-thresholds":
                     UpdateThresholds(request);
                     return Success();
@@ -203,6 +203,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                         return SuccessWithSeg(((Yolo8Seg)currentModel).Detect(image, request.DeltaX, request.DeltaY, request.NeedMaskBox));
                     case ModelType.POSE:
                         return SuccessWithPose(((Yolo8Pose)currentModel).Detect(image, request.DeltaX, request.DeltaY));
+                    case ModelType.CLS:
+                        return SuccessWithCls(((Yolo8Cls)currentModel).Classify(image, request.TopK));
                     default:
                         throw new InvalidOperationException("不支持的YOLO模型类型：" + currentModel.ModelType);
                 }
@@ -226,6 +228,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                     return new Yolo8Seg();
                 case ModelType.POSE:
                     return new Yolo8Pose();
+                case ModelType.CLS:
+                    return new Yolo8Cls();
                 default:
                     throw new InvalidOperationException("不支持的YOLO模型类型：" + modelType);
             }
@@ -430,6 +434,17 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             return new YoloIsolatedResponse { Success = true };
         }
 
+        /// <summary>创建包含模型自动标签的初始化成功响应。</summary>
+        private static YoloIsolatedResponse SuccessWithLabels()
+        {
+            Yolo8Cls classifier = currentModel as Yolo8Cls;
+            return new YoloIsolatedResponse
+            {
+                Success = true,
+                Labels = classifier == null ? new string[0] : new List<string>(classifier.Labels).ToArray()
+            };
+        }
+
         /// <summary>
         /// 创建DET成功响应。
         /// </summary>
@@ -452,6 +467,26 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             }
 
             return new YoloIsolatedResponse { Success = true, DetResults = dtoResults };
+        }
+
+        /// <summary>
+        /// 创建 CLS 成功响应。
+        /// </summary>
+        /// <param name="results">分类结果。</param>
+        /// <returns>成功响应。</returns>
+        private static YoloIsolatedResponse SuccessWithCls(List<ClsResult> results)
+        {
+            List<YoloIsolatedClsResult> dtoResults = new List<YoloIsolatedClsResult>();
+            foreach (ClsResult result in results)
+            {
+                dtoResults.Add(new YoloIsolatedClsResult
+                {
+                    ClassId = result.ClassId,
+                    Score = result.Score
+                });
+            }
+
+            return new YoloIsolatedResponse { Success = true, ClsResults = dtoResults };
         }
 
         /// <summary>

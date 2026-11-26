@@ -1,4 +1,6 @@
 {
+  "第二版": "第2版",
+  "VM 轮廓算法": "VM 輪郭アルゴリズム",
   "磁盘空间占用：{0:F2}%": "ディスク使用率：{0:F2}%",
   "磁盘空间占用：正在读取……": "ディスク使用率：読み取り中…",
   "截取显示": "切り出し表示",
@@ -281,7 +283,7 @@
   "ProcessNew.NodeType.LocalPicture": "ローカル画像",
   "ProcessNew.NodeType.PLCRead": "PLC読み取り",
   "ProcessNew.NodeType.PLCWrite": "PLC書き込み",
-  "ProcessNew.NodeType.AITD": "対象分類",
+  "ProcessNew.NodeType.AITD": "AI物体検出",
   "ProcessNew.NodeType.UnsupervisedDetection": "教師なし検査",
   "ProcessNew.NodeType.LargeModelDetection": "大規模モデル呼び出し",
   "ProcessNew.NodeType.ImageSave": "画像を保存",
@@ -693,6 +695,7 @@
   "PLC读取": "PLC読み取り",
   "PLC写入": "PLC書き込み",
   "目标分类": "対象分類",
+  "AI目标检测": "AI物体検出",
   "无监督检测": "教師なし検査",
   "大模型调用": "大規模モデル呼び出し",
   "保存图片": "画像を保存",

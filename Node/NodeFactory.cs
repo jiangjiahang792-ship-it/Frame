@@ -18,6 +18,7 @@ using TDJS_Vision.Node._3_Detection.LargeModel;
 using TDJS_Vision.Node._3_Detection.MatchTemplate;
 using TDJS_Vision.Node._3_Detection.QRScan;
 using TDJS_Vision.Node._3_Detection.TDAI;
+using TDJS_Vision.Node._3_Detection.TargetClassification;
 using TDJS_Vision.Node._3_Detection.Unsupervised;
 using TDJS_Vision.Node._4_Measurement.BlobAnalysis;
 using TDJS_Vision.Node._4_Measurement.CaliperCircle;
@@ -94,6 +95,8 @@ namespace TDJS_Vision.Node
                     return new NodePlcWrite(nodeId, nodeName, process, nodeType);
                 case NodeType.AITD:
                     return new NodeTDAI(nodeId, nodeName, process, nodeType);
+                case NodeType.TargetClassification:
+                    return new NodeTargetClassification(nodeId, nodeName, process, nodeType);
                 case NodeType.UnsupervisedDetection:
                     return new NodeUnsupervisedDetection(nodeId, nodeName, process, nodeType);
                 case NodeType.LargeModelDetection:

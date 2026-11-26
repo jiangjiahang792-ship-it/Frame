@@ -1,4 +1,6 @@
 {
+  "第二版": "Second version",
+  "VM 轮廓算法": "VM contour algorithm",
   "磁盘空间占用：{0:F2}%": "Disk usage: {0:F2}%",
   "磁盘空间占用：正在读取……": "Disk usage: reading...",
   "截取显示": "Crop display",
@@ -281,7 +283,7 @@
   "ProcessNew.NodeType.LocalPicture": "Local Image",
   "ProcessNew.NodeType.PLCRead": "PLC Read",
   "ProcessNew.NodeType.PLCWrite": "PLC Write",
-  "ProcessNew.NodeType.AITD": "Target Classification",
+  "ProcessNew.NodeType.AITD": "AI Object Detection",
   "ProcessNew.NodeType.UnsupervisedDetection": "Unsupervised Detection",
   "ProcessNew.NodeType.LargeModelDetection": "Large Model Detection",
   "ProcessNew.NodeType.ImageSave": "Save Image",
@@ -693,6 +695,7 @@
   "PLC读取": "PLC Read",
   "PLC写入": "PLC Write",
   "目标分类": "Target Classification",
+  "AI目标检测": "AI Object Detection",
   "无监督检测": "Unsupervised Detection",
   "大模型调用": "Large Model Detection",
   "保存图片": "Save Image",

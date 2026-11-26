@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Logger;
 using OpenCvSharp;
 using TDJS_Vision.Node._3_Detection.TDAI.Yolo8;
@@ -13,15 +14,19 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
     /// </summary>
     public class LineCoreFront_C1_Seg
     {
-        /// <summary>
-        /// 自动学习已累计的样本数量。
-        /// </summary>
-        private static int _count = 0;
+        /// <summary>一键学习的样本状态按节点参数实例隔离，兼容左右工位同时学习。</summary>
+        private static readonly ConditionalWeakTable<NodeParamTDAI, StudyState> StudyStates =
+            new ConditionalWeakTable<NodeParamTDAI, StudyState>();
 
-        /// <summary>
-        /// 自动学习模式下按检测项缓存的实测数据。
-        /// </summary>
-        private static Dictionary<string, List<float>> _autoStudyDatas = new Dictionary<string, List<float>>();
+        /// <summary>保存单个节点当前一轮学习的样本。</summary>
+        private sealed class StudyState
+        {
+            /// <summary>已执行的学习次数。</summary>
+            public int SampleCount;
+
+            /// <summary>按检测项保存的实测样本。</summary>
+            public readonly Dictionary<string, List<float>> Samples = new Dictionary<string, List<float>>();
+        }
 
         /// <summary>
         /// 解析线芯截面模型结果。
@@ -34,6 +39,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
         public static void Parse(List<SegResult> results, int resultCount, NodeParamTDAI param, Process process, ref NodeResultTDAI nodeResult)
         {
             results = results ?? new List<SegResult>();
+            if (!param.IsAutoStudy)
+                StudyStates.Remove(param);
 
             // 当前使用的检测项配置。
             var deteItems = Solution.Instance.DetectItemDic[param.CurDetectItemName];
@@ -82,18 +89,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                 process.OKNumber++;
             else
                 process.NGNumber++;
-
-            texts.Add(new ColorText(
-                LanguageManager.Format("Result.TotalCount", process.OKNumber + process.NGNumber),
-                Color.Green));
-
-            texts.Add(new ColorText(
-                LanguageManager.Format("Result.OKCount", process.OKNumber),
-                Color.Green));
-
-            texts.Add(new ColorText(
-                LanguageManager.Format("Result.Yield", ((process.OKNumber * 1.0) / (process.OKNumber + process.NGNumber) * 100).ToString("F2")),
-                Color.Green));
 
             texts.Add(new ColorText(
                 LanguageManager.Format("Result.ProductResult", allOk ? "OK" : "NG"),
@@ -149,12 +144,11 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             ref NodeResultTDAI nodeResult)
         {
             int count = matchedResults.Count;
-            string valueStr = count.ToString();
-
             AddAutoStudyValue(itemName, count, param);
 
-            bool isOk = param.IsAutoStudy || (count > 0 && ParseCommon.IsValueWithinLimits(item, count));
-            string displayValueStr = ResolveCountDisplayValue(item, valueStr, param.IsAutoStudy, isOk);
+            int displayCount = count;
+            bool isOk = param.IsAutoStudy || TryApplyCountLimits(item, count, out displayCount);
+            string displayValueStr = displayCount.ToString();
 
             singleResults.Add(new SingleDetectResult
             {
@@ -173,29 +167,19 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             return true;
         }
 
-        /// <summary>
-        /// 获取线芯数量最终显示值，正常检测OK时优先使用一键学习保存的当前值。
-        /// </summary>
-        /// <param name="item">线芯数量检测项配置。</param>
-        /// <param name="detectedValue">本次模型实时检测数量。</param>
-        /// <param name="isAutoStudy">是否正在一键学习。</param>
-        /// <param name="isOk">本次数量是否在设定公差范围内。</param>
-        /// <returns>用于界面、检测结果和当前值栏显示的数量文本。</returns>
-        private static string ResolveCountDisplayValue(DetectItemInfo item, string detectedValue, bool isAutoStudy, bool isOk)
+        /// <summary>实测值低于下限时判 NG，高于上限时以上限作为当前根数。</summary>
+        private static bool TryApplyCountLimits(DetectItemInfo item, int detectedCount, out int displayCount)
         {
-            if (isAutoStudy || !isOk)
-                return detectedValue;
+            displayCount = detectedCount;
+            if (!double.TryParse(item.MinValue, out double min) ||
+                !double.TryParse(item.MaxValue, out double max) ||
+                double.IsNaN(min) || double.IsNaN(max) || double.IsInfinity(min) || double.IsInfinity(max) ||
+                Math.Ceiling(min) > Math.Floor(max) || max < 1 || detectedCount <= 0 || detectedCount < min)
+                return false;
 
-            if (item == null || string.IsNullOrWhiteSpace(item.CurValue))
-                return detectedValue;
-
-            string learnedValue = item.CurValue.Trim();
-            if (!float.TryParse(learnedValue, out float learnedCount))
-                return detectedValue;
-
-            return ParseCommon.IsValueWithinLimits(item, learnedCount)
-                ? learnedValue
-                : detectedValue;
+            if (detectedCount > max)
+                displayCount = (int)Math.Floor(max);
+            return true;
         }
 
         /// <summary>
@@ -282,9 +266,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             if (!param.IsAutoStudy)
                 return;
 
-            if (!_autoStudyDatas.ContainsKey(itemName))
-                _autoStudyDatas.Add(itemName, new List<float>());
-            _autoStudyDatas[itemName].Add(value);
+            var samples = StudyStates.GetOrCreateValue(param).Samples;
+            if (!samples.TryGetValue(itemName, out var values))
+            {
+                values = new List<float>();
+                samples.Add(itemName, values);
+            }
+            values.Add(value);
         }
 
         /// <summary>
@@ -297,21 +285,36 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             if (!param.IsAutoStudy)
                 return;
 
-            _count++;
-            if (param.StudyNum > _count)
+            var state = StudyStates.GetOrCreateValue(param);
+            if (++state.SampleCount < param.StudyNum)
                 return;
 
             try
             {
-                ParseCommon.SetDetectItemMinMax(deteItems, _autoStudyDatas, param.StudyPercentage);
-                ParseCommon.CloseAutoStudyEvent?.Invoke(null, param.NodeName);
-                _count = 0;
+                var countItem = deteItems.FirstOrDefault(item =>
+                    item.Enable && item.IsCountItem && item.Name == "DetectItem.CoreCount");
+                if (countItem != null && state.Samples.TryGetValue(countItem.Name, out var counts))
+                {
+                    ApplyLearnedCountRange(countItem, counts);
+                    state.Samples.Remove(countItem.Name);
+                }
+
+                ParseCommon.SetDetectItemMinMax(deteItems, state.Samples, param.StudyPercentage);
+                param.IsAutoStudy = false;
+                ParseCommon.CloseAutoStudyEvent?.Invoke(param, param.NodeName);
             }
-            catch (Exception)
+            finally
             {
-                _count = 0;
-                throw;
+                StudyStates.Remove(param);
             }
+        }
+
+        /// <summary>使用学习样本的实测极值作为数量范围，当前值采用最后一次实测。</summary>
+        private static void ApplyLearnedCountRange(DetectItemInfo item, List<float> counts)
+        {
+            item.MinValue = ((int)counts.Min()).ToString();
+            item.MaxValue = ((int)counts.Max()).ToString();
+            item.CurValue = ((int)counts[counts.Count - 1]).ToString();
         }
 
         /// <summary>

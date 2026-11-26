@@ -27,6 +27,7 @@ using TDJS_Vision.Node._3_Detection.LargeModel;
 using TDJS_Vision.Node._3_Detection.MatchTemplate;
 using TDJS_Vision.Node._3_Detection.QRScan;
 using TDJS_Vision.Node._3_Detection.TDAI;
+using TDJS_Vision.Node._3_Detection.TargetClassification;
 using TDJS_Vision.Node._3_Detection.Unsupervised;
 using TDJS_Vision.Node._4_Measurement.BlobAnalysis;
 using TDJS_Vision.Node._4_Measurement.CaliperCircle;
@@ -657,6 +658,9 @@ namespace TDJS_Vision.Forms.ProcessNew
                     break;
                 case NodeType.AITD:
                     node = new NodeTDAI(nodeId, nodeName, _process, nodeType);
+                    break;
+                case NodeType.TargetClassification:
+                    node = new NodeTargetClassification(nodeId, nodeName, _process, nodeType);
                     break;
                 case NodeType.UnsupervisedDetection:
                     node = new NodeUnsupervisedDetection(nodeId, nodeName, _process, nodeType);

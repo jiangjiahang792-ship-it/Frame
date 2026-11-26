@@ -1,4 +1,5 @@
 ﻿using Logger;
+using TDJS_Vision.Node._6_LogicTool.ArithmeticOperation;
 using TDJS_Vision.Node._6_LogicTool.CompositeModule;
 using System;
 using System.Collections;
@@ -245,8 +246,8 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
                     // 模块只改变封装层级，判定状态仍回写实际测量节点，保持绘制颜色一致。
                     if (!unavailable)
                     {
-                        var judgmentSource = CompositeSubscriptionResolver.Resolve(sourceNode, condition.PropertyPath, out _);
-                        ApplyJudgeWriteBack(judgmentSource ?? sourceNode, matched, out judgeWriteBackApplied, out judgeWriteBackText);
+                        var judgmentSource = CompositeSubscriptionResolver.Resolve(sourceNode, condition.PropertyPath, out string judgmentPath);
+                        ApplyJudgeWriteBack(judgmentSource ?? sourceNode, judgmentPath, matched, out judgeWriteBackApplied, out judgeWriteBackText);
                     }
                     NodeConditionEvaluation evaluation = new NodeConditionEvaluation
                     {
@@ -397,6 +398,7 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
         /// </summary>
         private static void ApplyJudgeWriteBack(
             NodeBase sourceNode,
+            string propertyPath,
             bool matched,
             out bool applied,
             out string writeBackText)
@@ -406,6 +408,10 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
             object result = sourceNode == null ? null : sourceNode.Result;
             if (result == null)
                 return;
+
+            // 四则运算的变量供文本独立着色，同时累积原有节点级总判定。
+            if (result is NodeResultArithmeticOperation arithmetic)
+                arithmetic.ApplyVariableJudgment(propertyPath, matched);
 
             IJudgmentResult judgmentResult = result as IJudgmentResult;
             if (judgmentResult != null)

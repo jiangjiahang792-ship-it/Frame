@@ -34,6 +34,9 @@ public sealed class CreateModelOptions
 {
     /// <summary>Demo 算法版本：1 为第一版，2 为 OpenCV2。</summary>
     public int AlgorithmVersion { get; set; } = 2;
+
+    /// <summary>独立 VM 算法在方案内保存的版本号。</summary>
+    public const int VmAlgorithmVersion = 3;
     /// <summary>X 方向允许的相对缩放偏差。</summary>
     public double ScaleToleranceX { get; set; } = 0.1;
     /// <summary>Y 方向允许的相对缩放偏差。</summary>

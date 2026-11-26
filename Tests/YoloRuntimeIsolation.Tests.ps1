@@ -18,6 +18,7 @@ $det = Get-Content -LiteralPath (Join-Path $yoloDir "Yolo8Det.cs") -Encoding UTF
 $obb = Get-Content -LiteralPath (Join-Path $yoloDir "Yolo8Obb.cs") -Encoding UTF8 -Raw
 $seg = Get-Content -LiteralPath (Join-Path $yoloDir "Yolo8Seg.cs") -Encoding UTF8 -Raw
 $pose = Get-Content -LiteralPath (Join-Path $yoloDir "Yolo8Pose.cs") -Encoding UTF8 -Raw
+$cls = Get-Content -LiteralPath (Join-Path $yoloDir "Yolo8Cls.cs") -Encoding UTF8 -Raw
 $client = Get-Content -LiteralPath (Join-Path $yoloDir "YoloIsolatedWorkerClient.cs") -Encoding UTF8 -Raw
 $worker = Get-Content -LiteralPath (Join-Path $yoloDir "YoloIsolatedWorkerProgram.cs") -Encoding UTF8 -Raw
 
@@ -32,7 +33,7 @@ foreach ($file in @(
     Assert-Contains $project "<Compile Include=`"Node\3-Detection\TDAI\Yolo8\$file`" />" "Project must compile $file."
 }
 
-foreach ($source in @($det, $obb, $seg, $pose)) {
+foreach ($source in @($det, $obb, $seg, $pose, $cls)) {
     Assert-Contains $source "YoloIsolatedWorkerClient.Open" "Each YOLO model wrapper must open an isolated worker in the main process."
     Assert-Contains $source "YoloIsolatedRuntimeContext.IsWorkerProcess" "Each YOLO model wrapper must keep native loading local only inside the worker."
 }
