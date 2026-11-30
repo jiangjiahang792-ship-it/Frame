@@ -275,6 +275,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         case ModelName.超声波焊接侧面三类模型:
                                             Ultrasound_Side_3Class.Parse(det_results, det_results.Count, param, ref res);
                                             break;
+                                        case ModelName.陶瓷碗缺陷模型:
+                                            CeramicBowlParse.Parse(det_results, param, Process, ref res);
+                                            break;
                                         default:
                                             throw new Exception("不存在的模型名称！");
                                     }

@@ -102,12 +102,19 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 throw new ArgumentException("未设置图像路径列表");
 
             string nextImagePath;
+            bool stopSolutionAfterCurrentRun = false;
 
             if (param.IsAutoLoop)
             {
-                // 自动循环模式：依次取下一张图像
-                nextImagePath = param.ImagePaths[LastIndex];
-                LastIndex = (LastIndex + 1) % param.ImagePaths.Count;
+                // 自动切换模式按顺序取图；最后一张仍完整进入当前流程，
+                // 待所有下游节点执行结束后再通过流程统一停止入口终止运行。
+                int currentIndex = Math.Min(LastIndex, param.ImagePaths.Count - 1);
+                nextImagePath = param.ImagePaths[currentIndex];
+                stopSolutionAfterCurrentRun = param.StopAtLastImage &&
+                    currentIndex == param.ImagePaths.Count - 1;
+                LastIndex = stopSolutionAfterCurrentRun
+                    ? 0
+                    : (currentIndex + 1) % param.ImagePaths.Count;
             }
             else
             {
@@ -118,6 +125,8 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
 
             _mat = LoadImage(nextImagePath);
             res.OutputImage = BuildOutputImage(_mat);
+            if (stopSolutionAfterCurrentRun)
+                Process?.RequestSolutionStopAfterCurrentRun();
             return nextImagePath;
         }
 

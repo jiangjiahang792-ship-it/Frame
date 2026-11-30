@@ -335,5 +335,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         四棱镜剥皮模型,
         /// <summary>新宝farka多线芯模型，胶皮按中心Y升序仅保留前两个，使用独立解析规则。</summary>
         新宝farka多线芯模型,
+        /// <summary>陶瓷碗九类缺陷目标检测模型，检测项使用中文名称和检测框面积判定。</summary>
+        陶瓷碗缺陷模型,
     }
 }

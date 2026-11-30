@@ -471,6 +471,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                     case "新宝farka多线芯模型":
                         nodeParamTDAI.ModelName = ModelName.新宝farka多线芯模型;
                         break;
+                    case "陶瓷碗缺陷模型":
+                        nodeParamTDAI.ModelName = ModelName.陶瓷碗缺陷模型;
+                        break;
                     case "超声波焊接侧面三类模型":
                         nodeParamTDAI.ModelName = ModelName.超声波焊接侧面三类模型;
                         break;

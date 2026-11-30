@@ -136,7 +136,7 @@ namespace TDJS_Vision.Forms.AiTrainForm
         public Rect? RoiRect { get; set; }
 
         /// <summary>
-        /// 可选的模板初匹配参数；启用后每张图先定位模板，再按基准位姿截取 ROI。
+        /// 可选的轮廓模板初匹配参数；启用后生产识别先定位模板，再生成跟随目标位姿的 ROI。
         /// </summary>
         public UnsupervisedTemplateMatchSettings TemplateMatchSettings { get; set; }
     }
@@ -269,12 +269,12 @@ namespace TDJS_Vision.Forms.AiTrainForm
         public int RoiHeight { get; set; }
 
         /// <summary>
-        /// 是否在裁剪 ROI 前执行新版本轮廓模板初匹配。
+        /// 是否在生产识别时执行轮廓模板初匹配。
         /// </summary>
         public bool TemplateMatchEnabled { get; set; }
 
         /// <summary>
-        /// 新版本轮廓模板及搜索参数快照。
+        /// 轮廓模板及搜索参数快照。
         /// </summary>
         public NodeParamNewContourMatch TemplateMatchParameters { get; set; }
 

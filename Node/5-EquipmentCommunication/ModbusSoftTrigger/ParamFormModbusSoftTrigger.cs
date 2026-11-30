@@ -53,14 +53,27 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
         {
             if (comboBoxModBusList.Text.IsNullOrEmpty() || comboBoxModBusList.Text == "[未设置]")
             {
-                LogHelper.AddLog(MsgLevel.Exception, "PLC不能为空！", true);
-                MessageBoxTD.Show("PLC不能为空！", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                LogHelper.AddLog(MsgLevel.Exception, "Modbus不能为空！", true);
+                MessageBoxTD.Show("Modbus不能为空！", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (string.IsNullOrEmpty(this.textBoxAddress.Text))
             {
                 LogHelper.AddLog(MsgLevel.Exception, "信号地址为空", true);
                 MessageBoxTD.Show("信号地址为空", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            RegistersType dataType = GetSelectedDataType();
+            string compareValue;
+            try
+            {
+                compareValue = ModbusSoftTriggerValueMatcher.NormalizeCompareValue(dataType, textBoxCompareValue.Text);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.AddLog(MsgLevel.Exception, $"触发值格式错误：{ex.Message}", true);
+                MessageBoxTD.Show($"触发值格式错误：{ex.Message}", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -80,47 +93,30 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
             param.ModBusName = comboBoxModBusList.Text;
             param.InitAddress = this.textBoxAddress.Text;
             param.Address = this.textBoxAddress.Text;
-            switch (this.comboBoxDataType.Text)
-            {
-                case "Bool":
-                    param.Type = RegistersType.Bool;
-                    break;
-                case "Short":
-                    param.Type = RegistersType.Short;
-                    break;
-                case "UShort":
-                    param.Type = RegistersType.UShort;
-                    break;
-                case "Int":
-                    param.Type = RegistersType.Int;
-                    break;
-                case "UInt":
-                    param.Type = RegistersType.UInt;
-                    break;
-                case "Float":
-                    param.Type = RegistersType.Float;
-                    break;
-                case "Double":
-                    param.Type = RegistersType.Double;
-                    break;
-                case "Long":
-                    param.Type = RegistersType.Long;
-                    break;
-                case "ULong":
-                    param.Type = RegistersType.ULong;
-                    break;
-                case "线圈":
-                    param.Type = RegistersType.线圈;
-                    break;
-                case "离散输入":
-                    param.Type = RegistersType.离散输入;
-                    break;
-                default:
-                    break;
-            }
+            param.Type = dataType;
+            param.CompareValue = compareValue;
             param.Reset = checkBoxReset.Checked;
             Params = param;
             Hide();
+        }
+
+        /// <summary>把界面选择转换为Modbus读取类型。</summary>
+        private RegistersType GetSelectedDataType()
+        {
+            switch (this.comboBoxDataType.Text)
+            {
+                case "Short": return RegistersType.Short;
+                case "UShort": return RegistersType.UShort;
+                case "Int": return RegistersType.Int;
+                case "UInt": return RegistersType.UInt;
+                case "Float": return RegistersType.Float;
+                case "Double": return RegistersType.Double;
+                case "Long": return RegistersType.Long;
+                case "ULong": return RegistersType.ULong;
+                case "线圈": return RegistersType.线圈;
+                case "离散输入": return RegistersType.离散输入;
+                default: return RegistersType.Bool;
+            }
         }
 
         /// <summary>
@@ -182,6 +178,7 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
                         break;
                 }
 
+                textBoxCompareValue.Text = string.IsNullOrWhiteSpace(param.CompareValue) ? "True" : param.CompareValue;
                 checkBoxReset.Checked = param.Reset;
             }
         }

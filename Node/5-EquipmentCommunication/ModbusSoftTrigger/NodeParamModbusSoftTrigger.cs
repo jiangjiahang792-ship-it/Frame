@@ -4,6 +4,7 @@ using TDJS_Vision.Node._5_EquipmentCommunication.ModbusRead;
 
 namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
 {
+    /// <summary>Modbus软触发监听参数，保存设备、地址、读取类型和触发值。</summary>
     public class NodeParamModbusSoftTrigger : INodeParam
     {
         /// <summary>
@@ -27,6 +28,8 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
         /// 寄存器类型
         /// </summary>
         public RegistersType Type { get; set; }
+        /// <summary>触发条件的目标值；旧方案缺少此字段时按 True 兼容。</summary>
+        public string CompareValue { get; set; } = "True";
         /// <summary>
         /// 是否重置信号
         /// </summary>

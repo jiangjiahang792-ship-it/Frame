@@ -20,6 +20,13 @@ function Assert-Contains {
     }
 }
 
+function Assert-NotContains {
+    param([string]$Text, [string]$Pattern, [string]$Message)
+    if ($Text -match [regex]::Escape($Pattern)) {
+        throw $Message
+    }
+}
+
 Assert-FileExists $modelsPath "Missing unsupervised training models file."
 Assert-FileExists $packagePath "Missing unsupervised template package file."
 Assert-FileExists $servicePath "Missing unsupervised training service file."
@@ -38,8 +45,8 @@ Assert-Contains $package "ZipArchive" "Template must use single-file zip package
 Assert-Contains $package "manifest.json" "Template package must include manifest.json."
 Assert-Contains $package "model.onnx" "Template package must include model.onnx."
 Assert-Contains $service "UnsupervisedTemplatePackage.Create" "Training success must create template package."
-Assert-Contains $service "CropImageToRoi" "Training service must support ROI crop dataset."
 Assert-Contains $service "CopyImageToDataset" "Training service must support full-image dataset."
+Assert-NotContains $service "CropImageToRoi" "Training must retain full-image context instead of cropping the dataset by ROI."
 Assert-Contains $service "ValidateDatasetImageCount(dataset);" "Training service must validate dataset image count before native training."
 Assert-Contains $service "okImageCount < 1 || ngImageCount < 1" "Training service must allow the minimum 1 OK and 1 NG samples."
 Assert-Contains $service "CalibrationOkImagePath" "Training service must keep an OK calibration image outside the training set."

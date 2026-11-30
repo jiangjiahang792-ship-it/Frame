@@ -86,6 +86,10 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
         /// </summary>
         public bool IsAutoLoop { get; set; }
         /// <summary>
+        /// 文件夹最后一张完成整轮检测后终止方案运行；下次启动从第一张开始。
+        /// </summary>
+        public bool StopAtLastImage { get; set; }
+        /// <summary>
         /// 图片路径列表
         /// </summary>
         [JsonIgnore]

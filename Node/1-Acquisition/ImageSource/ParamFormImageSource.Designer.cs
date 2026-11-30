@@ -35,6 +35,7 @@
             this.comboBoxImgSource = new System.Windows.Forms.ComboBox();
             this.tableLayoutPanelChoiceImage = new System.Windows.Forms.TableLayoutPanel();
             this.checkBoxAuto = new System.Windows.Forms.CheckBox();
+            this.checkBoxStopAtLastImage = new System.Windows.Forms.CheckBox();
             this.textBoxImgPath = new System.Windows.Forms.TextBox();
             this.buttonChoiceImageCatalog = new System.Windows.Forms.Button();
             this.buttonChoiceImg = new System.Windows.Forms.Button();
@@ -75,9 +76,9 @@
             this.tableLayoutPanelSharedVariable.SuspendLayout();
             this.tableLayoutPanelSave.SuspendLayout();
             this.SuspendLayout();
-            // 
+            //
             // flowLayoutPanel1
-            // 
+            //
             this.flowLayoutPanel1.AutoScroll = true;
             this.flowLayoutPanel1.Controls.Add(this.tableLayoutPanel1);
             this.flowLayoutPanel1.Controls.Add(this.tableLayoutPanelChoiceImage);
@@ -140,6 +141,7 @@
             this.tableLayoutPanelChoiceImage.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tableLayoutPanelChoiceImage.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tableLayoutPanelChoiceImage.Controls.Add(this.checkBoxAuto, 1, 2);
+            this.tableLayoutPanelChoiceImage.Controls.Add(this.checkBoxStopAtLastImage, 0, 2);
             this.tableLayoutPanelChoiceImage.Controls.Add(this.textBoxImgPath, 0, 0);
             this.tableLayoutPanelChoiceImage.Controls.Add(this.buttonChoiceImageCatalog, 1, 1);
             this.tableLayoutPanelChoiceImage.Controls.Add(this.buttonChoiceImg, 0, 1);
@@ -166,9 +168,23 @@
             this.checkBoxAuto.TabIndex = 2;
             this.checkBoxAuto.Text = "自动切换下一张";
             this.checkBoxAuto.UseVisualStyleBackColor = true;
-            // 
+            //
+            // checkBoxStopAtLastImage
+            //
+            this.checkBoxStopAtLastImage.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.checkBoxStopAtLastImage.AutoSize = true;
+            this.checkBoxStopAtLastImage.Enabled = false;
+            this.checkBoxStopAtLastImage.Font = new System.Drawing.Font("宋体", 10.5F);
+            this.checkBoxStopAtLastImage.Location = new System.Drawing.Point(40, 133);
+            this.checkBoxStopAtLastImage.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.checkBoxStopAtLastImage.Name = "checkBoxStopAtLastImage";
+            this.checkBoxStopAtLastImage.Size = new System.Drawing.Size(257, 25);
+            this.checkBoxStopAtLastImage.TabIndex = 3;
+            this.checkBoxStopAtLastImage.Text = "文件夹跑完后终止流程运行";
+            this.checkBoxStopAtLastImage.UseVisualStyleBackColor = true;
+            //
             // textBoxImgPath
-            // 
+            //
             this.textBoxImgPath.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.tableLayoutPanelChoiceImage.SetColumnSpan(this.textBoxImgPath, 2);
             this.textBoxImgPath.Font = new System.Drawing.Font("宋体", 10.5F);
@@ -628,6 +644,8 @@
         private System.Windows.Forms.Button buttonChoiceImageCatalog;
         private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog1;
         private System.Windows.Forms.CheckBox checkBoxAuto;
+        /// <summary>文件夹最后一张完成检测后终止流程运行的选项。</summary>
+        private System.Windows.Forms.CheckBox checkBoxStopAtLastImage;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.NumericUpDown numericUpDownTimeOut;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanelSharedVariable;

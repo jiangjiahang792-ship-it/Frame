@@ -23,7 +23,7 @@ namespace TDJS_Vision.Forms.AiTrainForm
         /// <summary>配置层默认结束角度。</summary>
         public const double DefaultAngleEnd = 360D;
 
-        /// <summary>新版本轮廓模板参数快照。</summary>
+        /// <summary>轮廓模板参数快照。</summary>
         public NodeParamNewContourMatch Parameters { get; set; }
         /// <summary>基准图模板中心 X。</summary>
         public double BaselineCenterX { get; set; }
@@ -38,7 +38,7 @@ namespace TDJS_Vision.Forms.AiTrainForm
     }
 
     /// <summary>
-    /// 复用新版本轮廓模板匹配节点，为训练和生产识别提供完全一致的 ROI 跟随裁剪。
+    /// 复用轮廓模板匹配节点，为无监督生产识别提供 ROI 跟随定位。
     /// </summary>
     internal static class UnsupervisedTemplateRoiMatcher
     {
@@ -156,7 +156,7 @@ namespace TDJS_Vision.Forms.AiTrainForm
                 (float)deltaDegrees);
         }
 
-        /// <summary>执行新版本轮廓匹配并返回唯一的最高分目标。</summary>
+        /// <summary>执行轮廓模板匹配并返回唯一的最高分目标。</summary>
         private static ShapeMatchResult MatchFirst(Mat image, NodeParamNewContourMatch parameters)
         {
             using (var session = new NewContourMatchSession())

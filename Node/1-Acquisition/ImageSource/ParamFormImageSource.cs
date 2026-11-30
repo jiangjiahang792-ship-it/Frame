@@ -106,9 +106,11 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                     {
                         textBoxImgPath.Text = param.PathText;
                         checkBoxAuto.Checked = param.IsAutoLoop;
+                        checkBoxStopAtLastImage.Checked = param.StopAtLastImage;
                         if (param.ImagePaths.Count != 0)
                         {
                             checkBoxAuto.Enabled = true;
+                            checkBoxStopAtLastImage.Enabled = true;
                         }
                         // “选择目录”需要获取目录下所有图像文件
                         if (Directory.Exists(param.PathText))
@@ -268,6 +270,8 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 textBoxImgPath.Text = openFileDialog1.FileName;
                 checkBoxAuto.Checked = false;
                 checkBoxAuto.Enabled = false;
+                checkBoxStopAtLastImage.Checked = false;
+                checkBoxStopAtLastImage.Enabled = false;
             }
         }
         // 选择文件夹
@@ -284,6 +288,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 }
                 textBoxImgPath.Text = folderBrowserDialog1.SelectedPath;
                 checkBoxAuto.Enabled = true;
+                checkBoxStopAtLastImage.Enabled = true;
                 ((NodeImageSource)_node).LastIndex = 0;
             }
         }
@@ -536,6 +541,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 }
 
                 _nodeParamImageSource.IsAutoLoop = checkBoxAuto.Checked;
+                _nodeParamImageSource.StopAtLastImage = checkBoxStopAtLastImage.Checked;
             }
             else if (comboBoxImgSource.SelectedIndex == 1)
             {

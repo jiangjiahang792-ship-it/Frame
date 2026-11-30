@@ -142,6 +142,27 @@ namespace TDJS_Vision
         /// <summary>跨线程可见的流程运行状态，1表示正在运行。</summary>
         private int _isRunning;
 
+        /// <summary>1表示图像源要求当前整轮执行结束后终止方案运行。</summary>
+        private int _stopSolutionAfterCurrentRunRequested;
+
+        /// <summary>
+        /// 请求在本流程当前整轮执行完成后终止方案，确保最后一张图仍能经过全部下游节点。
+        /// </summary>
+        internal void RequestSolutionStopAfterCurrentRun()
+        {
+            Interlocked.Exchange(ref _stopSolutionAfterCurrentRunRequested, 1);
+        }
+
+        /// <summary>消费本轮延迟停止请求，并通过方案统一取消入口结束循环运行。</summary>
+        private void CompleteRequestedSolutionStopAfterCurrentRun()
+        {
+            if (Interlocked.Exchange(ref _stopSolutionAfterCurrentRunRequested, 0) == 0)
+                return;
+
+            LogHelper.AddLog(MsgLevel.Info, $"流程【{ProcessName}】已处理文件夹最后一张图像，正在终止流程运行。", true);
+            Solution.Instance.Stop();
+        }
+
         /// <summary>单流程容量8、严格FIFO、并发固定为1的工件执行入口。</summary>
         private ProcessWorkpieceGate _workpieceRunGate;
 
@@ -3035,6 +3056,7 @@ namespace TDJS_Vision
                     {
                         pendingProcessPathScope?.Dispose();
                         Solution.Instance.EndExternalRunSession();
+                        process.CompleteRequestedSolutionStopAfterCurrentRun();
                     }
                 }
             }
@@ -3208,6 +3230,7 @@ namespace TDJS_Vision
                 {
                     pendingProcessPathScope?.Dispose();
                     Solution.Instance.EndExternalRunSession();
+                    CompleteRequestedSolutionStopAfterCurrentRun();
                 }
             }
             }
@@ -3408,6 +3431,7 @@ namespace TDJS_Vision
                 {
                     pendingProcessPathScope?.Dispose();
                     Solution.Instance.EndExternalRunSession();
+                    CompleteRequestedSolutionStopAfterCurrentRun();
                 }
             }
             }
@@ -3585,6 +3609,7 @@ namespace TDJS_Vision
                 {
                     pendingProcessPathScope?.Dispose();
                     Solution.Instance.EndExternalRunSession();
+                    CompleteRequestedSolutionStopAfterCurrentRun();
                 }
             }
             }

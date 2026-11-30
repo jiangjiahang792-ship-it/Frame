@@ -1,7 +1,5 @@
 ﻿using Logger;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TDJS_Vision.Device.Modbus;
@@ -47,8 +45,8 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
                         base.CheckTokenCancel(token);
 
                         //如果没有连接则不运行
-                        if (!param.modbus.IsConnect)
-                            throw new Exception("设备尚未连接！");
+                        if (param.modbus == null || !param.modbus.IsConnect)
+                            throw new Exception("Modbus设备资源已释放或尚未连接！");
 
                         // 监听拍照信号
                         await Task.Run(() => GetShotSignalFromModbus(param, token));
@@ -76,52 +74,56 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.ModbusSoftTrigger
             return new NodeReturn(NodeRunFlag.StopRun);
         }
 
-        private async Task GetShotSignalFromModbus(NodeParamModbusSoftTrigger param, CancellationToken token)
+        /// <summary>持续读取当前值，直到其等于用户配置的触发值。</summary>
+        private Task GetShotSignalFromModbus(NodeParamModbusSoftTrigger param, CancellationToken token)
         {
-            try
+            string compareValue = string.IsNullOrWhiteSpace(param.CompareValue) ? "True" : param.CompareValue;
+            while (true)
             {
-                bool value = false;
-                // 读取拍照信号
-                do
+                base.CheckTokenCancel(token);
+                object currentValue = ReadTriggerValue(param);
+                if (ModbusSoftTriggerValueMatcher.IsMatch(currentValue, param.Type, compareValue))
                 {
-                    base.CheckTokenCancel(token);
-                    if (param.Type == ModbusRead.RegistersType.Bool)
-                    {
-                        var readResult = param.modbus.ReadBool(param.Address, 1);
-                        value = readResult.Any(b => b);// 只要有一个 true 就返回 true
-                    }else if (param.Type == ModbusRead.RegistersType.线圈)
-                    {
-                        var readResult = param.modbus.ReadCoils(param.Address, 1);
-                        value = readResult.Any(b => b);// 只要有一个 true 就返回 true
-                    }else if (param.Type == ModbusRead.RegistersType.离散输入)
-                    {
-                        var readResult = param.modbus.ReadDiscretes(param.Address, 1);
-                        value = readResult.Any(b => b);// 只要有一个 true 就返回 true
-                    }
-                    else
-                    {
-                        throw new Exception("暂不支持非bool类型的地址监听信号触发！");
-                    }
-                    Thread.Sleep(10); 
-                } while (!value);  // 读取失败或读取不到拍照信号为true均需要重试
-
-                LogHelper.AddLog(MsgLevel.Exception, $"收到触发信号 {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}", true);
-
-                // 重置拍照信号，DiscreteInput只读不用重置
-                if (param.Reset && param.Type == ModbusRead.RegistersType.Bool)
-                {
-                    param.modbus.Write(param.Address, false);
+                    LogHelper.AddLog(MsgLevel.Info,
+                        $"收到Modbus触发信号，地址：{param.Address}，当前值：{currentValue}，触发值：{compareValue}。", true);
+                    break;
                 }
-                LogHelper.AddLog(MsgLevel.Info, $"相机触发信号地址“{param.Address}”获取成功！", true);
+                Thread.Sleep(10);
             }
-            catch (OperationCanceledException ex)
+
+            // 只有Bool类型映射到可写布尔地址；线圈和离散输入沿用既有不复位行为。
+            if (param.Reset && param.Type == ModbusRead.RegistersType.Bool)
+                param.modbus.Write(param.Address, false);
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>按配置类型读取一个Modbus当前值，供触发条件比较。</summary>
+        private static object ReadTriggerValue(NodeParamModbusSoftTrigger param)
+        {
+            switch (param.Type)
             {
-                throw ex;
+                case ModbusRead.RegistersType.Bool: return GetFirstValue(param.modbus.ReadBool(param.Address, 1));
+                case ModbusRead.RegistersType.Short: return GetFirstValue(param.modbus.ReadInt16(param.Address, 1));
+                case ModbusRead.RegistersType.UShort: return GetFirstValue(param.modbus.ReadUInt16(param.Address, 1));
+                case ModbusRead.RegistersType.Int: return GetFirstValue(param.modbus.ReadInt32(param.Address, 1));
+                case ModbusRead.RegistersType.UInt: return GetFirstValue(param.modbus.ReadUInt32(param.Address, 1));
+                case ModbusRead.RegistersType.Float: return GetFirstValue(param.modbus.ReadFloat(param.Address, 1));
+                case ModbusRead.RegistersType.Double: return GetFirstValue(param.modbus.ReadDouble(param.Address, 1));
+                case ModbusRead.RegistersType.Long: return GetFirstValue(param.modbus.ReadInt64(param.Address, 1));
+                case ModbusRead.RegistersType.ULong: return GetFirstValue(param.modbus.ReadUInt64(param.Address, 1));
+                case ModbusRead.RegistersType.线圈: return GetFirstValue(param.modbus.ReadCoils(param.Address, 1));
+                case ModbusRead.RegistersType.离散输入: return GetFirstValue(param.modbus.ReadDiscretes(param.Address, 1));
+                default: throw new InvalidOperationException($"Modbus软触发不支持读取数据类型：{param.Type}。");
             }
-            catch (Exception)
-            {
-                throw;
-            }
+        }
+
+        /// <summary>提取单值读取结果；空结果按通信异常处理，避免错误触发。</summary>
+        private static T GetFirstValue<T>(T[] values)
+        {
+            if (values == null || values.Length == 0)
+                throw new InvalidOperationException("Modbus读取未返回数据。");
+            return values[0];
         }
     }
 }
