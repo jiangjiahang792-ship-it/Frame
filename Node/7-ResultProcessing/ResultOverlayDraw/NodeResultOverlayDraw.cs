@@ -227,7 +227,12 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                 using (var lease = inputImage.AcquireLease())
                 {
                     var source = MeasurementNodeHelper.GetReadOnlyPreviewMat(inputImage);
-                    var originalDisplay = BuildDisplayResult(owner, param, performanceDiagnostics);
+                    var originalDisplay = BuildDisplayResult(
+                        owner,
+                        param,
+                        performanceDiagnostics,
+                        inputImage,
+                        imageSourceNode);
                     outputImage = BuildCroppedOutput(source, originalDisplay, inputImage.Rectangles, param);
                     displayResult = outputImage.DisplayResult;
                     if (performanceDiagnostics != null)
@@ -245,7 +250,12 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
             if (performanceDiagnostics != null)
                 performanceDiagnostics.GetCleanImageMs = afterGetCleanImage - imageSubscriptionMs;
 
-            displayResult = BuildDisplayResult(owner, param, performanceDiagnostics);
+            displayResult = BuildDisplayResult(
+                owner,
+                param,
+                performanceDiagnostics,
+                inputImage,
+                imageSourceNode);
             long afterBuildDisplay = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(stopwatch);
             if (performanceDiagnostics != null)
                 performanceDiagnostics.BuildDisplayResultMs = afterBuildDisplay - afterGetCleanImage;
@@ -828,6 +838,25 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
             NodeParamResultOverlayDraw param,
             ResultOverlayDrawPerformanceDiagnostics performanceDiagnostics)
         {
+            return BuildDisplayResult(owner, param, performanceDiagnostics, null, null);
+        }
+
+        /// <summary>
+        /// 生成显示结果，并把与底图相同裁剪输入的AI几何转换到当前裁剪图坐标。
+        /// </summary>
+        /// <param name="owner">当前结果绘制节点。</param>
+        /// <param name="param">结果绘制参数。</param>
+        /// <param name="performanceDiagnostics">可选性能诊断。</param>
+        /// <param name="inputImage">当前选作底图的图像输出。</param>
+        /// <param name="imageSourceNode">当前底图来源节点。</param>
+        /// <returns>与当前底图坐标基准一致的显示结果。</returns>
+        private static AlgorithmResult BuildDisplayResult(
+            NodeBase owner,
+            NodeParamResultOverlayDraw param,
+            ResultOverlayDrawPerformanceDiagnostics performanceDiagnostics,
+            OutputImage inputImage,
+            NodeBase imageSourceNode)
+        {
             var displayResult = new AlgorithmResult();
             if (param.Items == null)
             {
@@ -880,7 +909,7 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                         }
                         break;
                     case ResultOverlayDrawItemType.Roi:
-                        AppendAutomaticRoi(owner, displayResult, item, param);
+                        AppendAutomaticRoi(owner, displayResult, item, param, inputImage, imageSourceNode);
                         if (performanceDiagnostics != null)
                         {
                             performanceDiagnostics.RoiItemCount++;
@@ -1106,7 +1135,9 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
             NodeBase owner,
             AlgorithmResult displayResult,
             ResultOverlayDrawItem item,
-            NodeParamResultOverlayDraw param)
+            NodeParamResultOverlayDraw param,
+            OutputImage inputImage,
+            NodeBase imageSourceNode)
         {
             if (!TryReadDrawItemValue(owner, item, out object value, out NodeBase sourceNode))
             {
@@ -1132,6 +1163,12 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                 LineWidth = Math.Max(1, item.LineWidth)
             };
 
+            int originalRectCount = displayResult.Rects.Count;
+            int originalLineCount = displayResult.Lines.Count;
+            int originalCircleCount = displayResult.Circles.Count;
+            int originalArcCount = displayResult.Arcs.Count;
+            int originalEllipseCount = displayResult.Ellipses.Count;
+            int originalContourCount = displayResult.Contours.Count;
             bool recognized = OverlayGeometryAdapterRegistry.TryAppend(
                 displayResult,
                 value,
@@ -1139,8 +1176,131 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
                 category,
                 context,
                 out int addedCount);
+            if (recognized && addedCount > 0 &&
+                TryGetAiCropDisplayOffset(
+                    sourceNode,
+                    inputImage,
+                    imageSourceNode,
+                    param.ImageText2,
+                    out PointF displayOffset))
+            {
+                TranslateAppendedGeometry(
+                    displayResult,
+                    originalRectCount,
+                    originalLineCount,
+                    originalCircleCount,
+                    originalArcCount,
+                    originalEllipseCount,
+                    originalContourCount,
+                    displayOffset);
+            }
             if (!recognized || addedCount == 0)
                 AppendMissingResultText(displayResult, item, sourceNode);
+        }
+
+        /// <summary>
+        /// 计算AI原图坐标到当前裁剪底图局部坐标的平移量。
+        /// 只有底图与AI输入订阅完全相同时才转换，避免把需要画回原图的检测框错误平移。
+        /// </summary>
+        /// <param name="sourceNode">自动ROI的订阅来源节点。</param>
+        /// <param name="inputImage">当前结果绘制底图。</param>
+        /// <param name="imageSourceNode">当前底图来源节点。</param>
+        /// <param name="imageOutputName">当前底图订阅的输出属性名称。</param>
+        /// <param name="displayOffset">应用到AI几何上的显示平移量。</param>
+        /// <returns>需要执行裁剪图坐标转换时返回 true。</returns>
+        private static bool TryGetAiCropDisplayOffset(
+            NodeBase sourceNode,
+            OutputImage inputImage,
+            NodeBase imageSourceNode,
+            string imageOutputName,
+            out PointF displayOffset)
+        {
+            displayOffset = PointF.Empty;
+            NodeTDAI aiNode = sourceNode as NodeTDAI;
+            NodeParamTDAI aiParam = aiNode?.ParamForm?.Params as NodeParamTDAI;
+            if (aiParam == null || imageSourceNode == null || inputImage == null ||
+                !string.Equals(aiParam.Text1, GetNodeText(imageSourceNode), StringComparison.Ordinal) ||
+                !string.Equals(aiParam.Text2, imageOutputName, StringComparison.Ordinal) ||
+                inputImage.Bitmaps == null || inputImage.Bitmaps.Count == 0 ||
+                !OutputImage.HasValidImage(inputImage.Bitmaps[0]) ||
+                inputImage.Rectangles == null || inputImage.Rectangles.Count == 0)
+            {
+                return false;
+            }
+
+            Rect imageRect = inputImage.Rectangles[0];
+            Mat displayImage = inputImage.Bitmaps[0];
+            if (imageRect.Width != displayImage.Width || imageRect.Height != displayImage.Height ||
+                (imageRect.X == 0 && imageRect.Y == 0))
+            {
+                return false;
+            }
+
+            displayOffset = new PointF(-imageRect.X, -imageRect.Y);
+            return true;
+        }
+
+        /// <summary>
+        /// 平移本次自动ROI刚追加的全部几何，来源对象和此前绘制项保持不变。
+        /// </summary>
+        /// <param name="result">目标显示结果。</param>
+        /// <param name="rectStart">新增矩形起始索引。</param>
+        /// <param name="lineStart">新增线段起始索引。</param>
+        /// <param name="circleStart">新增圆起始索引。</param>
+        /// <param name="arcStart">新增圆弧起始索引。</param>
+        /// <param name="ellipseStart">新增椭圆起始索引。</param>
+        /// <param name="contourStart">新增轮廓起始索引。</param>
+        /// <param name="offset">坐标平移量。</param>
+        private static void TranslateAppendedGeometry(
+            AlgorithmResult result,
+            int rectStart,
+            int lineStart,
+            int circleStart,
+            int arcStart,
+            int ellipseStart,
+            int contourStart,
+            PointF offset)
+        {
+            for (int index = rectStart; index < result.Rects.Count; index++)
+            {
+                var rect = result.Rects[index].RotatedRect;
+                rect.center.x += offset.X;
+                rect.center.y += offset.Y;
+                result.Rects[index].RotatedRect = rect;
+            }
+
+            for (int index = lineStart; index < result.Lines.Count; index++)
+            {
+                ColorLine line = result.Lines[index];
+                line.P1 = new PointF(line.P1.X + offset.X, line.P1.Y + offset.Y);
+                line.P2 = new PointF(line.P2.X + offset.X, line.P2.Y + offset.Y);
+            }
+
+            for (int index = circleStart; index < result.Circles.Count; index++)
+            {
+                ColorCircle circle = result.Circles[index];
+                circle.Center = new PointF(circle.Center.X + offset.X, circle.Center.Y + offset.Y);
+            }
+
+            for (int index = arcStart; index < result.Arcs.Count; index++)
+            {
+                ColorArc arc = result.Arcs[index];
+                arc.Center = new PointF(arc.Center.X + offset.X, arc.Center.Y + offset.Y);
+            }
+
+            for (int index = ellipseStart; index < result.Ellipses.Count; index++)
+            {
+                ColorEllipse ellipse = result.Ellipses[index];
+                ellipse.Center = new PointF(ellipse.Center.X + offset.X, ellipse.Center.Y + offset.Y);
+            }
+
+            for (int index = contourStart; index < result.Contours.Count; index++)
+            {
+                ColorContour contour = result.Contours[index];
+                contour.Points = contour.Points
+                    .Select(point => new PointF(point.X + offset.X, point.Y + offset.Y))
+                    .ToList();
+            }
         }
 
         /// <summary>

@@ -203,7 +203,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     if (isEnable && !texts.Any(t => t.Text.StartsWith($"{ParseCommon.GetDisplayName(itemName)}:")))
                     {
                         texts.Add(new ColorText(
-                            LanguageManager.Format("{0}: {1} 设定值: [{2}, {3}]", ParseCommon.GetDisplayName(itemName), valueStr, item.MinValue, item.MaxValue),
+                            LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), valueStr),
                             (param.IsAutoStudy ? true : isOk) ? Color.Green : Color.Red
                         ));
                     }
@@ -299,7 +299,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     {
                         // -------- 添加文本显示 --------0
                         texts.Add(new ColorText(
-                            LanguageManager.Format("{0}: {1} 设定值: [{2}, {3}]", ParseCommon.GetDisplayName(itemName), (matchedResults.Count > 0 ? valueStr : "0"), item.MinValue, item.MaxValue),
+                            LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), valueStr),
                             (param.IsAutoStudy ? true : allOk) ? Color.Green : Color.Red
                         ));
 
@@ -340,7 +340,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         if (isEnable && !texts.Any(t => t.Text.StartsWith($"{ParseCommon.GetDisplayName(itemName)}:")))
                         {
                             texts.Add(new ColorText(
-                                LanguageManager.Format("{0}: 0 设定值: [{1}, {2}]", ParseCommon.GetDisplayName(itemName), item.MinValue, item.MaxValue),
+                                LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), "0"),
                                 (param.IsAutoStudy ? true : zeroIsOk) ? Color.Green : Color.Red
                             ));
                         }
@@ -377,20 +377,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             else process.NGNumber++;
 
             texts.Add(new ColorText(
-                   LanguageManager.Format("Result.TotalCount", process.OKNumber + process.NGNumber),
-                   Color.Green));
-
-            texts.Add(new ColorText(
-                   LanguageManager.Format("Result.OKCount", process.OKNumber),
-                   Color.Green));
-
-            texts.Add(new ColorText(
                    LanguageManager.Format("Result.Yield", ((process.OKNumber * 1.0) / (process.OKNumber + process.NGNumber) * 100).ToString("F2")),
                    Color.Green));
-
-            texts.Add(new ColorText(
-                   LanguageManager.Format("Result.ProductResult", allOk2 ? "OK" : "NG"),
-                   allOk2 ? Color.Green : Color.Red));
 
             //nodeResult.AlgorithmResult.Rects = rects;
             nodeResult.AlgorithmResult.Texts = texts;

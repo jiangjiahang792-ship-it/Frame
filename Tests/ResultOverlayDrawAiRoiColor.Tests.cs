@@ -62,6 +62,110 @@ internal static class ResultOverlayDrawAiRoiColorTests
         return (AlgorithmResult)Invoke("ResultOverlayDraw.ResultOverlayDrawBuilder", "BuildDisplayResult", owner, parameter, null);
     }
 
+    /// <summary>验证AI原图坐标只在显示同一输入裁剪图时转换为局部坐标。</summary>
+    private static void VerifyAiCropCoordinateAlignment()
+    {
+        var process = new TDJS_Vision.Process("AI裁剪坐标回归");
+        var cropNode = new NodeBase(31, "图像裁剪", process, NodeType.ImageCrop);
+        using (var aiNode = new NodeTDAI(32, "AI检测", process, NodeType.AITD))
+        using (var overlayNode = new NodeResultOverlayDraw(33, "ROI结果绘制", process, NodeType.ResultOverlayDraw))
+        using (var cropImage = new Mat(1526, 1423, MatType.CV_8UC3, Scalar.Black))
+        using (var cropOutput = new OutputImage
+        {
+            Bitmaps = new List<Mat> { cropImage },
+            Rectangles = new List<Rect> { new Rect(1523, 17, 1423, 1526) }
+        })
+        {
+            process.Nodes.AddRange(new NodeBase[] { cropNode, aiNode, overlayNode });
+            process.Connections.Add(new ProcessConnection { FromNodeId = cropNode.ID, ToNodeId = aiNode.ID });
+            process.Connections.Add(new ProcessConnection { FromNodeId = aiNode.ID, ToNodeId = overlayNode.ID });
+            aiNode.ParamForm.Params = new NodeParamTDAI
+            {
+                Text1 = "31.图像裁剪",
+                Text2 = "输出图像"
+            };
+            var aiResult = new NodeResultTDAI();
+            aiResult.AlgorithmResult.Rects.Add(new ColorRotatedRect(new Rect(1600, 100, 70, 20), Color.Green));
+            SetResult(aiNode, aiResult);
+            aiNode.SetStatus(NodeStatus.Successful, "0");
+
+            var parameter = new NodeParamResultOverlayDraw
+            {
+                ImageText1 = "31.图像裁剪",
+                ImageText2 = "输出图像",
+                Items = new List<ResultOverlayDrawItem>
+                {
+                    new ResultOverlayDrawItem
+                    {
+                        ItemType = ResultOverlayDrawItemType.Roi,
+                        SourceText1 = "32.AI检测",
+                        SourceText2 = "AI输出结果"
+                    }
+                }
+            };
+
+            var localDisplay = (AlgorithmResult)Invoke(
+                "ResultOverlayDraw.ResultOverlayDrawBuilder",
+                "BuildDisplayResult",
+                overlayNode,
+                parameter,
+                null,
+                cropOutput,
+                cropNode);
+            Check(localDisplay.Rects.Single().RotatedRect.center.x == 112F &&
+                localDisplay.Rects.Single().RotatedRect.center.y == 93F,
+                "整数裁剪ROI上的AI框没有转换回裁剪图局部坐标。");
+            Check(aiResult.AlgorithmResult.Rects.Single().RotatedRect.center.x == 1635F &&
+                aiResult.AlgorithmResult.Rects.Single().RotatedRect.center.y == 110F,
+                "坐标转换修改了AI来源结果。");
+
+            var originalImageNode = new NodeBase(30, "图像源", process, NodeType.ImageSource);
+            process.Nodes.Add(originalImageNode);
+            parameter.ImageText1 = "30.图像源";
+            var originalDisplay = (AlgorithmResult)Invoke(
+                "ResultOverlayDraw.ResultOverlayDrawBuilder",
+                "BuildDisplayResult",
+                overlayNode,
+                parameter,
+                null,
+                cropOutput,
+                originalImageNode);
+            Check(originalDisplay.Rects.Single().RotatedRect.center.x == 1635F &&
+                originalDisplay.Rects.Single().RotatedRect.center.y == 110F,
+                "AI框画回原图时不应扣除裁剪偏移。");
+
+            parameter.ImageText1 = "31.图像裁剪";
+            parameter.ImageText2 = "其它图像输出";
+            var otherOutputDisplay = (AlgorithmResult)Invoke(
+                "ResultOverlayDraw.ResultOverlayDrawBuilder",
+                "BuildDisplayResult",
+                overlayNode,
+                parameter,
+                null,
+                cropOutput,
+                cropNode);
+            Check(otherOutputDisplay.Rects.Single().RotatedRect.center.x == 1635F &&
+                otherOutputDisplay.Rects.Single().RotatedRect.center.y == 110F,
+                "同一节点的不同图像输出不应共用裁剪偏移。");
+
+            cropOutput.Rectangles[0] = new Rect(0, 0, 1423, 1526);
+            parameter.ImageText2 = "输出图像";
+            aiResult.AlgorithmResult.Rects[0] = new ColorRotatedRect(new Rect(77, 83, 70, 20), Color.Green);
+            var rectifiedDisplay = (AlgorithmResult)Invoke(
+                "ResultOverlayDraw.ResultOverlayDrawBuilder",
+                "BuildDisplayResult",
+                overlayNode,
+                parameter,
+                null,
+                cropOutput,
+                cropNode);
+            Check(rectifiedDisplay.Rects.Single().RotatedRect.center.x == 112F &&
+                rectifiedDisplay.Rects.Single().RotatedRect.center.y == 93F,
+                "亚像素或旋转裁剪的零偏移局部坐标发生了二次转换。");
+        }
+        Console.WriteLine("AI整数裁剪、原图绘制和零偏移局部坐标回归通过。");
+    }
+
     /// <summary>创建解析测试用上下限配置。</summary>
     private static DetectItemInfo Item(string name, string min, string max)
     {
@@ -322,6 +426,11 @@ internal static class ResultOverlayDrawAiRoiColorTests
                 Console.WriteLine("自定义ROI专项全部通过。");
                 return 0;
             }
+            if (arguments.Length > 0 && arguments[0] == "--crop-alignment-only")
+            {
+                VerifyAiCropCoordinateAlignment();
+                return 0;
+            }
             VerifyParserAndDrawing(owner, source, parameter, items, aiParameter);
             if (arguments.Length > 0)
             {
@@ -334,6 +443,7 @@ internal static class ResultOverlayDrawAiRoiColorTests
                 VerifyParserAndDrawing(owner, source, parameter, items, aiParameter);
             }
             VerifySharedGeometry(owner, source);
+            VerifyAiCropCoordinateAlignment();
             VerifyDraw2(owner, source);
             VerifyCustomRoi(owner, source);
             VerifyResultRectangleCenterCross();
