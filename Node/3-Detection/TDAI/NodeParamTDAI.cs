@@ -337,5 +337,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
         新宝farka多线芯模型,
         /// <summary>陶瓷碗九类缺陷目标检测模型，检测项使用中文名称和检测框面积判定。</summary>
         陶瓷碗缺陷模型,
+        /// <summary>单根端子剥皮目标检测模型，当前解析规则与RL_12类线芯模型一致。</summary>
+        单根检测端子剥皮模型,
     }
 }

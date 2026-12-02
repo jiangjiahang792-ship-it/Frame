@@ -41,6 +41,10 @@ Assert-Contains $designerSource 'this.tabPagePerformance.Text = "性能与资源
 Assert-Contains $designerSource 'this.dataGridViewPerformance.Columns.AddRange' '性能参数表格必须位于设计器文件。'
 Assert-Contains $designerSource 'this.buttonSavePerformanceSettings.Text = "保存并应用";' '设计器必须提供中文保存并应用按钮。'
 Assert-Contains $designerSource 'this.buttonRestoreAutomatic.Text = "恢复全部自动";' '设计器必须提供恢复全部自动按钮。'
+Assert-Contains $designerSource 'this.tabPageMainPageStyle.Text = "主页面样式设置";' '主页面样式页必须位于设计器文件。'
+Assert-Contains $designerSource 'this.panelMainTitleBarColorPreview.BackColor = System.Drawing.Color.MediumTurquoise;' '顶部栏颜色预览必须默认使用现有颜色。'
+Assert-Contains $formSource 'Settings.Default.MainTitleBarColorArgb = opaqueColor.ToArgb();' '顶部栏颜色必须保存到客户端用户配置。'
+Assert-Contains $formMainSource 'ApplyMainTitleBarColor(Color.FromArgb(Settings.Default.MainTitleBarColorArgb));' '主窗体启动时必须恢复顶部栏颜色。'
 Assert-Contains $formSource 'ConfigHelper.DeserializationCompletionEvent -= UpdateRunInterval;' '系统设置窗体关闭时必须解除全局事件订阅。'
 Assert-Contains $formSource '_isLoadingGeneralSettings' '打开系统设置时不得重复保存常规配置或改写启动项。'
 Assert-Contains $formSource '规划值，尚未启用内存硬管控' '未接入运行控制的内存参数必须明确标记为规划值。'
@@ -123,11 +127,15 @@ try {
     $actions = $formType.GetField('flowLayoutPanelPerformanceActions', $bindingFlags).GetValue($form)
     $statusLabel = $formType.GetField('labelPerformanceStatus', $bindingFlags).GetValue($form)
     $hardwareLabel = $formType.GetField('labelHardwareSummary', $bindingFlags).GetValue($form)
+    $mainPageStylePage = $formType.GetField('tabPageMainPageStyle', $bindingFlags).GetValue($form)
+    $mainTitleBarColorGroup = $formType.GetField('groupBoxMainTitleBarColor', $bindingFlags).GetValue($form)
+    $mainTitleBarColorPreview = $formType.GetField('panelMainTitleBarColorPreview', $bindingFlags).GetValue($form)
+    $mainTitleBarColorActions = $formType.GetField('flowLayoutPanelMainTitleBarActions', $bindingFlags).GetValue($form)
 
     $tabControl.SelectedTab = $performancePage
     [Windows.Forms.Application]::DoEvents()
 
-    Assert-True ($tabControl.TabPages.Count -eq 2) '系统设置必须保留常规设置和性能与资源两个页签。'
+    Assert-True ($tabControl.TabPages.Count -eq 3) '系统设置必须包含常规设置、性能与资源和主页面样式设置三个页签。'
     Assert-True ($grid.Columns.Count -eq 8) '性能参数表格必须完整显示8列。'
     Assert-True ($grid.Rows.Count -eq 26) '性能参数表格必须显示26项可配置参数。'
     Assert-True ($grid.ClientSize.Height -gt 250) '性能参数表格必须保留足够的滚动查看高度。'
@@ -138,6 +146,16 @@ try {
     Assert-True (-not [string]::IsNullOrWhiteSpace($statusLabel.Text)) '性能设置状态不得为空。'
     Assert-True ($grid.Rows[0].Cells['columnManualValue'].Value -eq $seedSettings.ManualOverrides['CpuReserveCoreCount']) '合法的机器保留核心值必须在首次打开时完整恢复。'
     Assert-True ((Get-FileHash -LiteralPath $settingsPath -Algorithm SHA256).Hash -eq $settingsHashBeforeInteraction) '构造、OnLoad和草稿预览不得写入机器配置。'
+
+    $tabControl.SelectedTab = $mainPageStylePage
+    [Windows.Forms.Application]::DoEvents()
+    Assert-True ($mainTitleBarColorGroup.ClientSize.Width -gt 500) '主页面顶部栏颜色设置区域宽度不足。'
+    Assert-True ($mainTitleBarColorPreview.Width -gt 150 -and $mainTitleBarColorPreview.Height -gt 35) ("顶部栏颜色预览块尺寸不足：{0}x{1}。" -f $mainTitleBarColorPreview.Width, $mainTitleBarColorPreview.Height)
+    Assert-True ($mainTitleBarColorActions.Top -ge $mainTitleBarColorPreview.Bottom) '颜色操作按钮与预览块发生重叠。'
+    Assert-True ($mainTitleBarColorPreview.BackColor.ToArgb() -eq [Drawing.Color]::MediumTurquoise.ToArgb()) '首次打开时顶部栏颜色没有保持原有默认颜色。'
+
+    $tabControl.SelectedTab = $performancePage
+    [Windows.Forms.Application]::DoEvents()
 
     $grid.Rows[4].Cells['columnManualEnabled'].Value = $true
     $grid.Rows[4].Cells['columnManualValue'].Value = '80'

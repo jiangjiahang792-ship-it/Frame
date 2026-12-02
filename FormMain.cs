@@ -3,6 +3,7 @@ using Sunny.UI;
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -293,6 +294,7 @@ namespace TDJS_Vision
             this.exclusiveWorkspacePresenter = exclusiveWorkspacePresenter ?? throw new ArgumentNullException(nameof(exclusiveWorkspacePresenter));
             this.solutionLoadingCoordinator = solutionLoadingCoordinator ?? throw new ArgumentNullException(nameof(solutionLoadingCoordinator));
             InitializeComponent();
+            ApplyMainTitleBarColor(Color.FromArgb(Settings.Default.MainTitleBarColorArgb));
             TDJS_Vision.UiLocalization.Attach(this);
             InitializeLanguageUI();
             // 自定义主题设置
@@ -1703,6 +1705,15 @@ namespace TDJS_Vision
         {
             using (FrmSystemSetting systemSettingForm = new FrmSystemSetting())
                 systemSettingForm.ShowDialog(this);
+        }
+
+        /// <summary>
+        /// 将用户选择的颜色应用到主页面最顶部标题栏，不改变其它派生窗体的标题栏。
+        /// </summary>
+        /// <param name="color">用户选择的标题栏颜色。</param>
+        public void ApplyMainTitleBarColor(Color color)
+        {
+            ApplyTitleBarColor(color);
         }
 
         private void 全局信号设置ToolStripMenuItem_Click(object sender, EventArgs e)

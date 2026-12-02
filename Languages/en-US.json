@@ -1347,5 +1347,10 @@
   "确认ROI": "Confirm ROI",
   "自适应显示 (Fit)": "Fit to Window",
   "锁定缩放": "Lock Zoom",
-  "取消锁定": "Unlock Zoom"
+  "取消锁定": "Unlock Zoom",
+  "主页面样式设置": "Main Page Style",
+  "主页面顶部栏颜色": "Main Title Bar Color",
+  "设置主页面最顶部标题栏的背景颜色，选择后立即生效并在下次启动时自动恢复。": "Set the main window's top title bar color. Changes apply immediately and persist after restart.",
+  "选择颜色": "Choose Color",
+  "恢复默认": "Restore Default"
 }

@@ -100,6 +100,20 @@ namespace TDJS_Vision
             InitializeComponent();
         }
 
+        /// <summary>
+        /// 应用当前窗体的自定义顶部标题栏颜色。
+        /// 派生窗体可按自身业务选择是否调用，避免主页面样式设置影响全部参数窗体。
+        /// </summary>
+        /// <param name="color">需要应用的不透明标题栏颜色。</param>
+        protected void ApplyTitleBarColor(Color color)
+        {
+            Color opaqueColor = Color.FromArgb(255, color.R, color.G, color.B);
+            tableLayoutPanelTiltle.BackColor = opaqueColor;
+            labelMinBox.BackColor = opaqueColor;
+            labelMaxBox.BackColor = opaqueColor;
+            labelClose.BackColor = opaqueColor;
+        }
+
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);

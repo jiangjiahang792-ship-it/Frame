@@ -36,6 +36,17 @@
             this.tabControlSettings = new System.Windows.Forms.TabControl();
             this.tabPageGeneral = new System.Windows.Forms.TabPage();
             this.tabPagePerformance = new System.Windows.Forms.TabPage();
+            this.tabPageMainPageStyle = new System.Windows.Forms.TabPage();
+            this.tableLayoutPanelMainPageStyle = new System.Windows.Forms.TableLayoutPanel();
+            this.groupBoxMainTitleBarColor = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanelMainTitleBarColor = new System.Windows.Forms.TableLayoutPanel();
+            this.labelMainTitleBarColorDescription = new System.Windows.Forms.Label();
+            this.panelMainTitleBarColorPreview = new System.Windows.Forms.Panel();
+            this.labelMainTitleBarColorValue = new System.Windows.Forms.Label();
+            this.flowLayoutPanelMainTitleBarActions = new System.Windows.Forms.FlowLayoutPanel();
+            this.buttonSelectMainTitleBarColor = new System.Windows.Forms.Button();
+            this.buttonRestoreMainTitleBarColor = new System.Windows.Forms.Button();
+            this.colorDialogMainTitleBar = new System.Windows.Forms.ColorDialog();
             this.tableLayoutPanelPerformance = new System.Windows.Forms.TableLayoutPanel();
             this.groupBoxPerformanceHardware = new System.Windows.Forms.GroupBox();
             this.labelProfileSummary = new System.Windows.Forms.Label();
@@ -80,6 +91,11 @@
             this.tabControlSettings.SuspendLayout();
             this.tabPageGeneral.SuspendLayout();
             this.tabPagePerformance.SuspendLayout();
+            this.tabPageMainPageStyle.SuspendLayout();
+            this.tableLayoutPanelMainPageStyle.SuspendLayout();
+            this.groupBoxMainTitleBarColor.SuspendLayout();
+            this.tableLayoutPanelMainTitleBarColor.SuspendLayout();
+            this.flowLayoutPanelMainTitleBarActions.SuspendLayout();
             this.tableLayoutPanelPerformance.SuspendLayout();
             this.groupBoxPerformanceHardware.SuspendLayout();
             this.flowLayoutPanelPerformanceActions.SuspendLayout();
@@ -97,6 +113,7 @@
             //
             this.tabControlSettings.Controls.Add(this.tabPageGeneral);
             this.tabControlSettings.Controls.Add(this.tabPagePerformance);
+            this.tabControlSettings.Controls.Add(this.tabPageMainPageStyle);
             this.tabControlSettings.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControlSettings.Location = new System.Drawing.Point(2, 38);
             this.tabControlSettings.Name = "tabControlSettings";
@@ -125,6 +142,128 @@
             this.tabPagePerformance.TabIndex = 1;
             this.tabPagePerformance.Text = "性能与资源";
             this.tabPagePerformance.UseVisualStyleBackColor = true;
+            //
+            // tabPageMainPageStyle
+            //
+            this.tabPageMainPageStyle.Controls.Add(this.tableLayoutPanelMainPageStyle);
+            this.tabPageMainPageStyle.Location = new System.Drawing.Point(4, 28);
+            this.tabPageMainPageStyle.Name = "tabPageMainPageStyle";
+            this.tabPageMainPageStyle.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageMainPageStyle.Size = new System.Drawing.Size(1268, 688);
+            this.tabPageMainPageStyle.TabIndex = 2;
+            this.tabPageMainPageStyle.Text = "主页面样式设置";
+            this.tabPageMainPageStyle.UseVisualStyleBackColor = true;
+            //
+            // tableLayoutPanelMainPageStyle
+            //
+            this.tableLayoutPanelMainPageStyle.ColumnCount = 1;
+            this.tableLayoutPanelMainPageStyle.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanelMainPageStyle.Controls.Add(this.groupBoxMainTitleBarColor, 0, 0);
+            this.tableLayoutPanelMainPageStyle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanelMainPageStyle.Location = new System.Drawing.Point(3, 3);
+            this.tableLayoutPanelMainPageStyle.Name = "tableLayoutPanelMainPageStyle";
+            this.tableLayoutPanelMainPageStyle.Padding = new System.Windows.Forms.Padding(12);
+            this.tableLayoutPanelMainPageStyle.RowCount = 2;
+            this.tableLayoutPanelMainPageStyle.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 230F));
+            this.tableLayoutPanelMainPageStyle.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanelMainPageStyle.Size = new System.Drawing.Size(1262, 682);
+            this.tableLayoutPanelMainPageStyle.TabIndex = 0;
+            //
+            // groupBoxMainTitleBarColor
+            //
+            this.groupBoxMainTitleBarColor.Controls.Add(this.tableLayoutPanelMainTitleBarColor);
+            this.groupBoxMainTitleBarColor.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBoxMainTitleBarColor.Location = new System.Drawing.Point(15, 15);
+            this.groupBoxMainTitleBarColor.Name = "groupBoxMainTitleBarColor";
+            this.groupBoxMainTitleBarColor.Padding = new System.Windows.Forms.Padding(14, 8, 14, 12);
+            this.groupBoxMainTitleBarColor.Size = new System.Drawing.Size(1232, 224);
+            this.groupBoxMainTitleBarColor.TabIndex = 0;
+            this.groupBoxMainTitleBarColor.TabStop = false;
+            this.groupBoxMainTitleBarColor.Text = "主页面顶部栏颜色";
+            //
+            // tableLayoutPanelMainTitleBarColor
+            //
+            this.tableLayoutPanelMainTitleBarColor.ColumnCount = 2;
+            this.tableLayoutPanelMainTitleBarColor.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 300F));
+            this.tableLayoutPanelMainTitleBarColor.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanelMainTitleBarColor.Controls.Add(this.labelMainTitleBarColorDescription, 0, 0);
+            this.tableLayoutPanelMainTitleBarColor.Controls.Add(this.panelMainTitleBarColorPreview, 0, 1);
+            this.tableLayoutPanelMainTitleBarColor.Controls.Add(this.labelMainTitleBarColorValue, 1, 1);
+            this.tableLayoutPanelMainTitleBarColor.Controls.Add(this.flowLayoutPanelMainTitleBarActions, 0, 2);
+            this.tableLayoutPanelMainTitleBarColor.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanelMainTitleBarColor.Location = new System.Drawing.Point(14, 29);
+            this.tableLayoutPanelMainTitleBarColor.Name = "tableLayoutPanelMainTitleBarColor";
+            this.tableLayoutPanelMainTitleBarColor.RowCount = 3;
+            this.tableLayoutPanelMainTitleBarColor.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 48F));
+            this.tableLayoutPanelMainTitleBarColor.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 80F));
+            this.tableLayoutPanelMainTitleBarColor.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanelMainTitleBarColor.SetColumnSpan(this.labelMainTitleBarColorDescription, 2);
+            this.tableLayoutPanelMainTitleBarColor.SetColumnSpan(this.flowLayoutPanelMainTitleBarActions, 2);
+            this.tableLayoutPanelMainTitleBarColor.Size = new System.Drawing.Size(1204, 183);
+            this.tableLayoutPanelMainTitleBarColor.TabIndex = 0;
+            //
+            // labelMainTitleBarColorDescription
+            //
+            this.labelMainTitleBarColorDescription.AutoSize = true;
+            this.labelMainTitleBarColorDescription.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelMainTitleBarColorDescription.Location = new System.Drawing.Point(3, 0);
+            this.labelMainTitleBarColorDescription.Name = "labelMainTitleBarColorDescription";
+            this.labelMainTitleBarColorDescription.Padding = new System.Windows.Forms.Padding(0, 10, 0, 0);
+            this.labelMainTitleBarColorDescription.Size = new System.Drawing.Size(1198, 48);
+            this.labelMainTitleBarColorDescription.TabIndex = 0;
+            this.labelMainTitleBarColorDescription.Text = "设置主页面最顶部标题栏的背景颜色，选择后立即生效并在下次启动时自动恢复。";
+            //
+            // panelMainTitleBarColorPreview
+            //
+            this.panelMainTitleBarColorPreview.BackColor = System.Drawing.Color.MediumTurquoise;
+            this.panelMainTitleBarColorPreview.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panelMainTitleBarColorPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelMainTitleBarColorPreview.Location = new System.Drawing.Point(3, 54);
+            this.panelMainTitleBarColorPreview.Margin = new System.Windows.Forms.Padding(3, 6, 18, 6);
+            this.panelMainTitleBarColorPreview.Name = "panelMainTitleBarColorPreview";
+            this.panelMainTitleBarColorPreview.Size = new System.Drawing.Size(209, 52);
+            this.panelMainTitleBarColorPreview.TabIndex = 1;
+            //
+            // labelMainTitleBarColorValue
+            //
+            this.labelMainTitleBarColorValue.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.labelMainTitleBarColorValue.AutoSize = true;
+            this.labelMainTitleBarColorValue.Location = new System.Drawing.Point(233, 71);
+            this.labelMainTitleBarColorValue.Name = "labelMainTitleBarColorValue";
+            this.labelMainTitleBarColorValue.Size = new System.Drawing.Size(273, 18);
+            this.labelMainTitleBarColorValue.TabIndex = 2;
+            this.labelMainTitleBarColorValue.Text = "RGB：72, 209, 204    HEX：#48D1CC";
+            //
+            // flowLayoutPanelMainTitleBarActions
+            //
+            this.flowLayoutPanelMainTitleBarActions.Controls.Add(this.buttonSelectMainTitleBarColor);
+            this.flowLayoutPanelMainTitleBarActions.Controls.Add(this.buttonRestoreMainTitleBarColor);
+            this.flowLayoutPanelMainTitleBarActions.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flowLayoutPanelMainTitleBarActions.Location = new System.Drawing.Point(3, 115);
+            this.flowLayoutPanelMainTitleBarActions.Name = "flowLayoutPanelMainTitleBarActions";
+            this.flowLayoutPanelMainTitleBarActions.Padding = new System.Windows.Forms.Padding(0, 7, 0, 0);
+            this.flowLayoutPanelMainTitleBarActions.Size = new System.Drawing.Size(1198, 65);
+            this.flowLayoutPanelMainTitleBarActions.TabIndex = 3;
+            //
+            // buttonSelectMainTitleBarColor
+            //
+            this.buttonSelectMainTitleBarColor.Location = new System.Drawing.Point(3, 10);
+            this.buttonSelectMainTitleBarColor.Name = "buttonSelectMainTitleBarColor";
+            this.buttonSelectMainTitleBarColor.Size = new System.Drawing.Size(132, 36);
+            this.buttonSelectMainTitleBarColor.TabIndex = 0;
+            this.buttonSelectMainTitleBarColor.Text = "选择颜色";
+            this.buttonSelectMainTitleBarColor.UseVisualStyleBackColor = true;
+            this.buttonSelectMainTitleBarColor.Click += new System.EventHandler(this.buttonSelectMainTitleBarColor_Click);
+            //
+            // buttonRestoreMainTitleBarColor
+            //
+            this.buttonRestoreMainTitleBarColor.Location = new System.Drawing.Point(141, 10);
+            this.buttonRestoreMainTitleBarColor.Name = "buttonRestoreMainTitleBarColor";
+            this.buttonRestoreMainTitleBarColor.Size = new System.Drawing.Size(132, 36);
+            this.buttonRestoreMainTitleBarColor.TabIndex = 1;
+            this.buttonRestoreMainTitleBarColor.Text = "恢复默认";
+            this.buttonRestoreMainTitleBarColor.UseVisualStyleBackColor = true;
+            this.buttonRestoreMainTitleBarColor.Click += new System.EventHandler(this.buttonRestoreMainTitleBarColor_Click);
             //
             // tableLayoutPanelPerformance
             //
@@ -660,6 +799,12 @@
             this.tabControlSettings.ResumeLayout(false);
             this.tabPageGeneral.ResumeLayout(false);
             this.tabPagePerformance.ResumeLayout(false);
+            this.tabPageMainPageStyle.ResumeLayout(false);
+            this.tableLayoutPanelMainPageStyle.ResumeLayout(false);
+            this.groupBoxMainTitleBarColor.ResumeLayout(false);
+            this.tableLayoutPanelMainTitleBarColor.ResumeLayout(false);
+            this.tableLayoutPanelMainTitleBarColor.PerformLayout();
+            this.flowLayoutPanelMainTitleBarActions.ResumeLayout(false);
             this.tableLayoutPanelPerformance.ResumeLayout(false);
             this.groupBoxPerformanceHardware.ResumeLayout(false);
             this.flowLayoutPanelPerformanceActions.ResumeLayout(false);
@@ -686,6 +831,28 @@
         private System.Windows.Forms.TabControl tabControlSettings;
         private System.Windows.Forms.TabPage tabPageGeneral;
         private System.Windows.Forms.TabPage tabPagePerformance;
+        /// <summary>主页面样式设置页。</summary>
+        private System.Windows.Forms.TabPage tabPageMainPageStyle;
+        /// <summary>主页面样式页自适应布局容器。</summary>
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanelMainPageStyle;
+        /// <summary>主页面顶部栏颜色设置分组。</summary>
+        private System.Windows.Forms.GroupBox groupBoxMainTitleBarColor;
+        /// <summary>顶部栏颜色设置自适应布局容器。</summary>
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanelMainTitleBarColor;
+        /// <summary>顶部栏颜色功能说明。</summary>
+        private System.Windows.Forms.Label labelMainTitleBarColorDescription;
+        /// <summary>当前顶部栏颜色预览块。</summary>
+        private System.Windows.Forms.Panel panelMainTitleBarColorPreview;
+        /// <summary>当前顶部栏颜色数值说明。</summary>
+        private System.Windows.Forms.Label labelMainTitleBarColorValue;
+        /// <summary>顶部栏颜色操作按钮容器。</summary>
+        private System.Windows.Forms.FlowLayoutPanel flowLayoutPanelMainTitleBarActions;
+        /// <summary>打开系统颜色选择器的按钮。</summary>
+        private System.Windows.Forms.Button buttonSelectMainTitleBarColor;
+        /// <summary>恢复原有顶部栏颜色的按钮。</summary>
+        private System.Windows.Forms.Button buttonRestoreMainTitleBarColor;
+        /// <summary>系统颜色选择对话框。</summary>
+        private System.Windows.Forms.ColorDialog colorDialogMainTitleBar;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanelPerformance;
         private System.Windows.Forms.GroupBox groupBoxPerformanceHardware;
         private System.Windows.Forms.Label labelHardwareSummary;

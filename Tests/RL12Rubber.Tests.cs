@@ -52,6 +52,29 @@ internal static class RL12RubberTests
         return result;
     }
 
+    /// <summary>执行单根检测端子剥皮模型解析流程，不加载模型或连接现场设备。</summary>
+    private static NodeResultTDAI ParseSingleTerminalStripping(
+        List<DetectItemInfo> items,
+        List<DetResult> boxes)
+    {
+        Solution.Instance.DetectItemDic["单根端子剥皮离线测试"] = items;
+        var parameter = new NodeParamTDAI
+        {
+            CurDetectItemName = "单根端子剥皮离线测试",
+            NodeName = "单根端子剥皮离线测试",
+            ModelName = ModelName.单根检测端子剥皮模型
+        };
+        var result = new NodeResultTDAI();
+        SingleTerminalStrippingParse.Parse(
+            boxes,
+            boxes.Count,
+            parameter,
+            new TDJS_Vision.Process("单根端子剥皮离线测试"),
+            ref result);
+        Check(parameter.ModelName == ModelName.单根检测端子剥皮模型, "解析后没有恢复新模型名称。");
+        return result;
+    }
+
     /// <summary>按显示名称读取实际检测结果，同时兼容原有英文内部键。</summary>
     private static SingleDetectResult Value(NodeResultTDAI result, string name)
     {
@@ -352,6 +375,35 @@ internal static class RL12RubberTests
             "缺少后铆脚依赖框时咬胶长度未输出0并判NG。");
     }
 
+    /// <summary>验证单根端子剥皮模型四个指定类别分别只保留最高置信度结果。</summary>
+    private static void VerifySingleTerminalStrippingHighestScores()
+    {
+        var items = new List<DetectItemInfo>
+        {
+            Item("前铆脚露线芯数量", "1", "1", true),
+            Item("后铆脚露线芯数量", "1", "1", true),
+            Item("后铆脚数量", "1", "1", true),
+            Item("线芯长度", "70", "70"),
+            Item("胶皮数量", "2", "2", true)
+        };
+        var boxes = new List<DetResult>
+        {
+            ScoredBox(0, 10, 5, 0.30f), ScoredBox(0, 20, 6, 0.90f, 100),
+            ScoredBox(2, 30, 7, 0.80f, 200), ScoredBox(2, 40, 8, 0.20f, 300),
+            ScoredBox(4, 50, 9, 0.10f, 400), ScoredBox(4, 60, 10, 0.95f, 500),
+            ScoredBox(7, 65, 11, 0.40f, 600), ScoredBox(7, 70, 12, 0.85f, 700),
+            ScoredBox(6, 80, 13, 0.10f, 800), ScoredBox(6, 90, 14, 0.20f, 900)
+        };
+
+        NodeResultTDAI result = ParseSingleTerminalStripping(items, boxes);
+        Check(Value(result, "前铆脚露线芯数量").Value == "1", "前铆脚露线芯未只保留最高分结果。");
+        Check(Value(result, "后铆脚露线芯数量").Value == "1", "后铆脚露线芯未只保留最高分结果。");
+        Check(Value(result, "后铆脚数量").Value == "1", "后铆脚未只保留最高分结果。");
+        Check(float.Parse(Value(result, "线芯长度").Value) == 70F, "线芯长度未采用最高分线芯框。");
+        Check(Value(result, "胶皮数量").Value == "2", "非过滤类别被错误删减。");
+        Check(boxes.Count == 10, "过滤过程修改了模型原始结果集合。");
+    }
+
     /// <summary>执行全部行为验证并返回可供脚本判断的退出码。</summary>
     [STAThread]
     private static int Main()
@@ -359,7 +411,7 @@ internal static class RL12RubberTests
         try
         {
             LanguageManager.SetLanguage("zh-CN", false);
-            VerifyTerminalDimensions(); VerifyBiteGlueLength(); VerifyDimensions(); VerifyCounts(); VerifyTerminalComponentCounts(); VerifyFlyingWireArea(); VerifyMiAnHighestScores(); VerifyComponentCounts(); VerifyConfigNames(); VerifyStudy(); VerifyMissingMeasurements();
+            VerifyTerminalDimensions(); VerifyBiteGlueLength(); VerifyDimensions(); VerifyCounts(); VerifyTerminalComponentCounts(); VerifyFlyingWireArea(); VerifyMiAnHighestScores(); VerifyComponentCounts(); VerifyConfigNames(); VerifyStudy(); VerifyMissingMeasurements(); VerifySingleTerminalStrippingHighestScores();
             Console.WriteLine("RL12胶皮、飞胶与部件数量验证通过，共" + _checks + "项断言。");
             return 0;
         }

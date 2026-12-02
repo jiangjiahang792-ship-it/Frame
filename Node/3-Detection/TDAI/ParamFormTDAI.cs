@@ -450,6 +450,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                     case "RL_12类线芯模型":
                         nodeParamTDAI.ModelName = ModelName.RL_12类线芯模型;
                         break;
+                    case "单根检测端子剥皮模型":
+                        nodeParamTDAI.ModelName = ModelName.单根检测端子剥皮模型;
+                        break;
                     case "米岸端子模型":
                         nodeParamTDAI.ModelName = ModelName.米岸端子模型;
                         break;

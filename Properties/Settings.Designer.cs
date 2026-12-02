@@ -159,6 +159,21 @@ namespace TDJS_Vision.Properties {
         }
 
         /// <summary>
+        /// 主页面顶部标题栏颜色的ARGB值，默认保持原有MediumTurquoise颜色。
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("-12004916")]
+        public int MainTitleBarColorArgb {
+            get {
+                return ((int)(this["MainTitleBarColorArgb"]));
+            }
+            set {
+                this["MainTitleBarColorArgb"] = value;
+            }
+        }
+
+        /// <summary>
         /// 按图像窗口名称保存的锁定缩放配置JSON，存放在当前Windows用户的可写配置目录。
         /// </summary>
         [global::System.Configuration.UserScopedSettingAttribute()]

@@ -223,6 +223,10 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             RL12Parse.Parse(det_results, result_count, param, Process,ref res);
                                             LogHelper.AddLog(MsgLevel.Debug, $"流程{Process.ProcessName}AI检测结果运算完毕{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}！", true);
                                             break;
+                                        case ModelName.单根检测端子剥皮模型:
+                                            SingleTerminalStrippingParse.Parse(det_results, result_count, param, Process, ref res);
+                                            LogHelper.AddLog(MsgLevel.Debug, $"流程{Process.ProcessName}单根检测端子剥皮AI检测结果运算完毕{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")}！", true);
+                                            break;
                                         case ModelName.四棱镜检测端子模型:
                                             FourPrismTerminalParse.Parse(det_results, param, Process, ref res);
                                             break;

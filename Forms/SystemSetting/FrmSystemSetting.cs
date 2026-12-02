@@ -2,6 +2,7 @@
 using Logger;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using TDJS_Vision.Audit;
@@ -57,6 +58,7 @@ namespace TDJS_Vision.Forms.SystemSetting
             _performanceSettingsProvider = performanceSettingsProvider ??
                 throw new ArgumentNullException(nameof(performanceSettingsProvider));
             InitializeComponent();
+            UiLocalization.Attach(this);
             _isLoadingGeneralSettings = true;
             try
             {
@@ -76,7 +78,66 @@ namespace TDJS_Vision.Forms.SystemSetting
 
             LoadLogLevelSettings();
             LoadPerformanceResourceSettings();
+            LoadMainPageStyleSettings();
         }
+
+        #region 主页面样式设置
+
+        /// <summary>加载持久化的主页面顶部栏颜色并刷新颜色预览。</summary>
+        private void LoadMainPageStyleSettings()
+        {
+            Color color = Color.FromArgb(Settings.Default.MainTitleBarColorArgb);
+            UpdateMainTitleBarColorPreview(color);
+        }
+
+        /// <summary>打开系统颜色选择器，保存并立即应用主页面顶部栏颜色。</summary>
+        /// <param name="sender">事件发送者。</param>
+        /// <param name="e">事件参数。</param>
+        private void buttonSelectMainTitleBarColor_Click(object sender, EventArgs e)
+        {
+            colorDialogMainTitleBar.Color = panelMainTitleBarColorPreview.BackColor;
+            colorDialogMainTitleBar.FullOpen = true;
+            if (colorDialogMainTitleBar.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            SaveAndApplyMainTitleBarColor(colorDialogMainTitleBar.Color);
+        }
+
+        /// <summary>恢复并应用软件原有的主页面顶部栏青绿色。</summary>
+        /// <param name="sender">事件发送者。</param>
+        /// <param name="e">事件参数。</param>
+        private void buttonRestoreMainTitleBarColor_Click(object sender, EventArgs e)
+        {
+            SaveAndApplyMainTitleBarColor(Color.MediumTurquoise);
+        }
+
+        /// <summary>保存主页面顶部栏颜色、刷新预览，并即时通知当前主窗体。</summary>
+        /// <param name="color">用户选择的颜色。</param>
+        private void SaveAndApplyMainTitleBarColor(Color color)
+        {
+            Color opaqueColor = Color.FromArgb(255, color.R, color.G, color.B);
+            Settings.Default.MainTitleBarColorArgb = opaqueColor.ToArgb();
+            Settings.Default.Save();
+            UpdateMainTitleBarColorPreview(opaqueColor);
+
+            if (Owner is FormMain mainForm)
+                mainForm.ApplyMainTitleBarColor(opaqueColor);
+        }
+
+        /// <summary>更新颜色预览块和ARGB说明文字。</summary>
+        /// <param name="color">需要显示的颜色。</param>
+        private void UpdateMainTitleBarColorPreview(Color color)
+        {
+            Color opaqueColor = Color.FromArgb(255, color.R, color.G, color.B);
+            panelMainTitleBarColorPreview.BackColor = opaqueColor;
+            labelMainTitleBarColorValue.Text = string.Format(
+                "RGB：{0}, {1}, {2}    HEX：#{0:X2}{1:X2}{2:X2}",
+                opaqueColor.R,
+                opaqueColor.G,
+                opaqueColor.B);
+        }
+
+        #endregion
 
         /// <summary>窗体句柄创建后再订阅全局方案事件，保证跨线程刷新可以安全投递。</summary>
         protected override void OnLoad(EventArgs e)

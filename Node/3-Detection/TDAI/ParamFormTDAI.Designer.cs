@@ -276,6 +276,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             this.comboBoxModelName.FormattingEnabled = true;
             this.comboBoxModelName.Items.AddRange(new object[] {
             "RL_12类线芯模型",
+            "单根检测端子剥皮模型",
             "米岸端子模型",
             "RL_线芯截面",
             "XM_Fakra模型",
