@@ -29,6 +29,22 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
         private static Dictionary<string, List<float>> _autoStudyDatas = new Dictionary<string, List<float>>();
 
         /// <summary>
+        /// 格式化XM_Fakra检测项当前值，并兼容尚未同步新增语言键的客户旧语言包。
+        /// </summary>
+        /// <param name="displayName">已按当前语言转换的检测项显示名称。</param>
+        /// <param name="currentValue">当前检测值。</param>
+        /// <returns>仅包含检测项名称和当前值的显示文字。</returns>
+        private static string FormatCurrentValueText(string displayName, string currentValue)
+        {
+            const string key = "检测项当前值文本";
+            string format = LanguageManager.T(key);
+            if (string.Equals(format, key, StringComparison.Ordinal))
+                format = "{0}: {1}";
+
+            return string.Format(format, displayName, currentValue);
+        }
+
+        /// <summary>
         /// AST合压端子结果解析
         /// </summary>
         /// <param name="results"></param>
@@ -203,7 +219,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     if (isEnable && !texts.Any(t => t.Text.StartsWith($"{ParseCommon.GetDisplayName(itemName)}:")))
                     {
                         texts.Add(new ColorText(
-                            LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), valueStr),
+                            FormatCurrentValueText(ParseCommon.GetDisplayName(itemName), valueStr),
                             (param.IsAutoStudy ? true : isOk) ? Color.Green : Color.Red
                         ));
                     }
@@ -299,7 +315,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     {
                         // -------- 添加文本显示 --------0
                         texts.Add(new ColorText(
-                            LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), valueStr),
+                            FormatCurrentValueText(ParseCommon.GetDisplayName(itemName), valueStr),
                             (param.IsAutoStudy ? true : allOk) ? Color.Green : Color.Red
                         ));
 
@@ -340,7 +356,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         if (isEnable && !texts.Any(t => t.Text.StartsWith($"{ParseCommon.GetDisplayName(itemName)}:")))
                         {
                             texts.Add(new ColorText(
-                                LanguageManager.Format("检测项当前值文本", ParseCommon.GetDisplayName(itemName), "0"),
+                                FormatCurrentValueText(ParseCommon.GetDisplayName(itemName), "0"),
                                 (param.IsAutoStudy ? true : zeroIsOk) ? Color.Green : Color.Red
                             ));
                         }
@@ -375,10 +391,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                 process.OKNumber++;
             }
             else process.NGNumber++;
-
-            texts.Add(new ColorText(
-                   LanguageManager.Format("Result.Yield", ((process.OKNumber * 1.0) / (process.OKNumber + process.NGNumber) * 100).ToString("F2")),
-                   Color.Green));
 
             //nodeResult.AlgorithmResult.Rects = rects;
             nodeResult.AlgorithmResult.Texts = texts;
