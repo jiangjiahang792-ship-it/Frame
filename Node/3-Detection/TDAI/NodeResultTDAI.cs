@@ -531,8 +531,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
     {
         /// <summary>是否按有序点绘制闭合轮廓；默认保留旧算法的散点显示。</summary>
         public bool IsClosed { get; set; }
+        /// <summary>是否按原始点顺序绘制开放折线，不自动连接尾点与首点。</summary>
+        public bool ConnectPoints { get; set; }
+        /// <summary>轮廓点集合。</summary>
         public List<PointF> Points { get; set; }
+        /// <summary>轮廓显示颜色。</summary>
         public Color Color { get; set; }
+        /// <summary>轮廓线宽。</summary>
         public float LineWidth { get; set; } = 2F;
 
         public ColorContour(List<PointF> points, Color color)

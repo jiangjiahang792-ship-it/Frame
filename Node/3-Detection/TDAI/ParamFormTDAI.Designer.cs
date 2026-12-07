@@ -358,7 +358,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             // 
             this.label_studyNum.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.label_studyNum.AutoSize = true;
-            this.label_studyNum.Enabled = true;
             this.label_studyNum.Font = new System.Drawing.Font("宋体", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label_studyNum.Location = new System.Drawing.Point(18, 441);
             this.label_studyNum.Name = "label_studyNum";
@@ -369,7 +368,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             // textBox_StudyNum
             // 
             this.textBox_StudyNum.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.textBox_StudyNum.Enabled = true;
             this.textBox_StudyNum.Font = new System.Drawing.Font("宋体", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBox_StudyNum.Location = new System.Drawing.Point(231, 436);
             this.textBox_StudyNum.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
@@ -383,7 +381,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             // 
             this.label_studyPercentage.Anchor = System.Windows.Forms.AnchorStyles.None;
             this.label_studyPercentage.AutoSize = true;
-            this.label_studyPercentage.Enabled = true;
             this.label_studyPercentage.Font = new System.Drawing.Font("宋体", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.label_studyPercentage.Location = new System.Drawing.Point(516, 441);
             this.label_studyPercentage.Name = "label_studyPercentage";
@@ -394,7 +391,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             // textBox_studyPercentage
             // 
             this.textBox_studyPercentage.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.textBox_studyPercentage.Enabled = true;
             this.textBox_studyPercentage.Font = new System.Drawing.Font("宋体", 10.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.textBox_studyPercentage.Location = new System.Drawing.Point(781, 436);
             this.textBox_studyPercentage.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);

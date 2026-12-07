@@ -984,7 +984,8 @@ namespace TDJS_Vision.Forms.DispShowImage
                     rois.Add(new RoiContour(contour.Points, contour.Color)
                     {
                         IsClosed = contour.IsClosed,
-                        StrokeWidth = contour.LineWidth
+                        StrokeWidth = contour.LineWidth,
+                        ConnectPoints = contour.ConnectPoints
                     });
                 }
             }
@@ -2039,6 +2040,9 @@ namespace TDJS_Vision.Forms.DispShowImage
             public bool IsClosed { get; set; }
             public List<PointF> Points; public Color ShapeColor { get; set; }
             public float StrokeWidth { get; set; } = 2F;
+            /// <summary>是否按原始点顺序连接为开放折线，不自动连接尾点与首点。</summary>
+            public bool ConnectPoints { get; set; }
+
             public bool IsSelected { get; set; }
             public bool IsStatic { get; set; }
             string IRoiShape.Label { get => Label; set => Label = value; }
@@ -2048,12 +2052,12 @@ namespace TDJS_Vision.Forms.DispShowImage
             public void Draw(Graphics g, float s, PointF o)
             {
                 if (Points.Count == 0) return;
-                if (IsClosed && Points.Count >= 2)
+                if ((IsClosed || ConnectPoints) && Points.Count >= 2)
                 {
                     var screenPoints = Points.Select(p => new PointF(p.X * s + o.X, p.Y * s + o.Y)).ToArray();
                     using (var pen = new Pen(ShapeColor, Math.Max(1F, StrokeWidth)))
                     {
-                        if (screenPoints.Length >= 3) g.DrawPolygon(pen, screenPoints);
+                        if (IsClosed && screenPoints.Length >= 3) g.DrawPolygon(pen, screenPoints);
                         else g.DrawLines(pen, screenPoints);
                     }
                     return;

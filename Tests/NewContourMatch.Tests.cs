@@ -47,7 +47,11 @@ internal static class NewContourMatchTests
         using(var matcher=new NativeShapeMatcher()) {
             var create=new CreateModelOptions { AlgorithmVersion=version, PyramidLevels=2, AngleStartDegrees=-15,AngleEndDegrees=15,AngleStepDegrees=2,ScaleToleranceX=.15,ScaleToleranceY=.15 };
             matcher.CreateModel(template,new Rectangle(0,0,96,88),create);
-            Check(matcher.HasModel && matcher.GetModelContours().Count>0,"建模或轮廓读取失败");
+            var modelContours = matcher.GetModelContours();
+            Check(matcher.HasModel && modelContours.Count>0,"建模或轮廓读取失败");
+            Check(modelContours.All(path => path.Zip(path.Skip(1), (left, right) =>
+                Math.Pow(right.X-left.X, 2)+Math.Pow(right.Y-left.Y, 2)).All(distanceSquared => distanceSquared<=64D)),
+                "模型轮廓仍包含跨段伪连线");
             foreach(var test in new[]{new[]{0.0,1.0,1.0},new[]{7.0,1.08,.94}})
             using(var image=Transform(template,test[0],test[1],test[2]))
             using(var view=new Mat(image,new Rect(0,0,270,210))) {

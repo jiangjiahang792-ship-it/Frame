@@ -119,7 +119,11 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
                             double x = point.X * match.ScaleX - match.Width / 2, y = point.Y * match.ScaleY - match.Height / 2;
                             points.Add(new PointF((float)(match.CenterX + cosine * x - sine * y), (float)(match.CenterY + sine * x + cosine * y)));
                         }
-                        result.Result.Contours.Add(new ColorContour(points, Color.LimeGreen));
+                        result.Result.Contours.Add(new ColorContour(points, Color.LimeGreen)
+                        {
+                            // 原生层已按轮廓编号分段，此处只连接段内相邻点，禁止尾点回连首点。
+                            ConnectPoints = true
+                        });
                     }
                 }
                 if (result.MatchCount > 0)

@@ -18,6 +18,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
     /// </summary>
     public class XMSGParse
     {
+        /// <summary>厦门山高当前九类模型标签；仅在节点尚未加载AI配置时作为兼容回退。</summary>
+        public static readonly IReadOnlyList<string> ClassNames = Array.AsReadOnly(new[]
+        {
+            "out_line", "front_foot", "line", "rubber", "head", "fly_line", "fly_rubber",
+            "aluminum_foil", "shielding_mesh"
+        });
+
         /// <summary>
         /// 用于记录检测结果数量，自动学习模式下使用
         /// </summary>
@@ -56,6 +63,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             var deteItems = Solution.Instance.DetectItemDic[param.CurDetectItemName];
             ParseCommon.NormalizeDetectItems(deteItems);
 
+            IReadOnlyList<string> activeClassNames = param.AIInputInfo?.ClassNames != null &&
+                param.AIInputInfo.ClassNames.Count > 0 ? param.AIInputInfo.ClassNames : ClassNames;
+            int outLineClassId = GetClassId(activeClassNames, "out_line");
+            int rubberClassId = GetClassId(activeClassNames, "rubber");
+            int headClassId = GetClassId(activeClassNames, "head");
+            int flyLineClassId = GetClassId(activeClassNames, "fly_line");
+            int aluminumFoilClassId = GetClassId(activeClassNames, "aluminum_foil");
+            int shieldingMeshClassId = GetClassId(activeClassNames, "shielding_mesh");
+
             // 用来保存检测结果的检测项OK/NG、带颜色的框、带颜色的文本
             var detectResults = new Dictionary<string, List<SingleDetectResult>>();
             var texts = new List<ColorText>();
@@ -64,8 +80,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
 
             foreach (var item in deteItems)
             {
-                List<(int classId, Rect value)> valuePairs = new List<(int classId, Rect value)>();    //不是数量型检测项数据收集
-
                 string itemName = item.Name;
                 // 检测项没启用就不用处理
                 if (!item.Enable) continue;
@@ -75,70 +89,41 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                 #region 提取函数定义，某个检测项的值取自哪个class_id结果的什么属性？
 
                 Func<DetResult, string> extractValueFunc = null;
+                bool isAreaItem = false;
 
                 switch (itemName)
                 {
                     case "DetectItem.FrontRivetCoreLength":
-                        extractValueFunc = r => r.ClassId == 0 ? r.Box.Width.ToString("F2") : null;
-                        break;
-                    case "DetectItem.FrontRivetCoreHeight":
-                        extractValueFunc = r => r.ClassId == 0 ? r.Box.Height.ToString("F2") : null;
-                        break;
-
-                    case "DetectItem.FrontRivetArea":
-                        extractValueFunc = r => r.ClassId == 1 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
-                        break;
-                    case "DetectItem.BackRivetCoreLength":
-                        extractValueFunc = r => r.ClassId == 2 ? r.Box.Width.ToString("F2") : null;
-                        break;
-                    case "DetectItem.BackRivetArea":
-                        extractValueFunc = r => r.ClassId == 4 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
-                        break;
-                    case "DetectItem.ForwardWaterproofPlugArea":
-                        extractValueFunc = r => r.ClassId == 5 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
+                        extractValueFunc = r => r.ClassId == outLineClassId ? r.Box.Width.ToString("F2") : null;
                         break;
                     case "DetectItem.FlyingWire":
-                        extractValueFunc = r => r.ClassId == 6 ? "1" : null;
+                        extractValueFunc = r => r.ClassId == flyLineClassId ? "1" : null;
                         break;
-                    case "DetectItem.ReverseWaterproofPlug":
-                        extractValueFunc = r => r.ClassId == 10 ? "1" : null;
+                    case "DetectItem.ShieldingMeshTopToTerminalHeadTopDistance":
+                        extractValueFunc = r => r.ClassId == shieldingMeshClassId ? r.Box.Top.ToString("F2") : null;
                         break;
-                    case "DetectItem.WaterproofPlugDamaged":
-                        extractValueFunc = r => r.ClassId == 11 ? "1" : null;
+                    case "DetectItem.ShieldingMeshLength":
+                        extractValueFunc = r => r.ClassId == shieldingMeshClassId ? r.Box.Height.ToString("F2") : null;
                         break;
-
-                    case "DetectItem.BiteGlueLength":
-                        extractValueFunc = r =>
-                        {
-                            if (r.ClassId == 1)
-                            {
-                                valuePairs.Add((r.ClassId, r.Box));
-                            }
-                            else if (r.ClassId == 4)
-                            {
-                                valuePairs.Add((r.ClassId, r.Box));
-                            }
-                            return r.ClassId == 3 ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
-                        };
-
+                    case "DetectItem.ShieldingMeshWidth":
+                        extractValueFunc = r => r.ClassId == shieldingMeshClassId ? r.Box.Width.ToString("F2") : null;
                         break;
-
-                    case "DetectItem.CoreLength":
-                        extractValueFunc = r => r.ClassId == 7 ? r.Box.Width.ToString("F2") : null;
+                    case "DetectItem.TerminalHeadArea":
+                        isAreaItem = true;
+                        extractValueFunc = r => r.ClassId == headClassId
+                            ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
-
-                    case "DetectItem.CoreHeight":
-                        extractValueFunc = r => r.ClassId == 7 ? r.Box.Height.ToString("F2") : null;
+                    case "DetectItem.AluminumFoilLength":
+                        extractValueFunc = r => r.ClassId == aluminumFoilClassId ? r.Box.Height.ToString("F2") : null;
                         break;
-
-                    case "DetectItem.ForwardWaterproofPlugLength":
-                        extractValueFunc = r => r.ClassId == 5 ? r.Box.Width.ToString("F2") : null;
+                    case "DetectItem.AluminumFoilWidth":
+                        extractValueFunc = r => r.ClassId == aluminumFoilClassId ? r.Box.Width.ToString("F2") : null;
                         break;
-
-                    case "DetectItem.ForwardWaterproofPlugHeight":
-                        extractValueFunc = r => r.ClassId == 5 ? r.Box.Height.ToString("F2") : null;
+                    case "DetectItem.RubberArea":
+                        isAreaItem = true;
+                        extractValueFunc = r => r.ClassId == rubberClassId
+                            ? (r.Box.Width * r.Box.Height).ToString("F2") : null;
                         break;
-
                     default:
                         extractValueFunc = null;
                         break;
@@ -236,37 +221,33 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     bool allOk = true;
                     var valueStr = "";
 
-                    foreach (var result in matchedResults)
+                    List<DetResult> orderedTerminalHeads = null;
+                    if (itemName == "DetectItem.ShieldingMeshTopToTerminalHeadTopDistance")
                     {
+                        matchedResults = OrderByHorizontalPosition(matchedResults);
+                        orderedTerminalHeads = OrderByHorizontalPosition(results.Where(r => r.ClassId == headClassId));
+                    }
+
+                    for (int resultIndex = 0; resultIndex < matchedResults.Count; resultIndex++)
+                    {
+                        DetResult result = matchedResults[resultIndex];
                         string rawValue = extractValueFunc(result);
                         if (!float.TryParse(rawValue, out float value))
                             value = 0;
 
-                        if (itemName == "DetectItem.BiteGlueLength")
+                        bool hasRequiredDependency = true;
+                        Rect? dependencyRect = null;
+                        if (itemName == "DetectItem.ShieldingMeshTopToTerminalHeadTopDistance")
                         {
-                            bool exists = valuePairs.Any(v => v.classId == 1) && valuePairs.Any(v => v.classId == 4);
-                            if (exists)
+                            hasRequiredDependency = resultIndex < orderedTerminalHeads.Count;
+                            if (hasRequiredDependency)
                             {
-                                int frontFootLeft = valuePairs.Where(v => v.classId == 1).Select(v => v.value).FirstOrDefault().Left;
-                                int behindFootRight = valuePairs.Where(v => v.classId == 4).Select(v => v.value).FirstOrDefault().Right;
-
-                                int sum = frontFootLeft - behindFootRight;
-
-                                if (sum == 0)
-                                {
-                                    // 依赖框重叠导致比例无效时，仅将当前检测项判为NG，避免整段AI解析提前结束。
-                                    allOk = false;
-                                    value = 0;
-                                    rawValue = "0";
-                                }
-                                else
-                                {
-                                    value = (float)Math.Abs((result.Box.Width / (sum * 1.0) * 100));
-                                }
+                                dependencyRect = orderedTerminalHeads[resultIndex].Box;
+                                value = Math.Abs(result.Box.Top - dependencyRect.Value.Top);
+                                rawValue = value.ToString("F2");
                             }
                             else
                             {
-                                // 咬胶长度需要前后端子脚框共同参与计算，缺任一依赖框时继续输出文本和已解析矩形。
                                 allOk = false;
                                 value = 0;
                                 rawValue = "0";
@@ -276,13 +257,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         // 是否需要转成物理值
                         if (param.NeedConvert)
                         {
-                            value = value * param.Scale;
+                            value = isAreaItem ? value * param.Scale * param.Scale : value * param.Scale;
                             rawValue = value.ToString("F2"); // 保留两位小数
                         }
 
 
 
-                        bool isOk = ParseCommon.IsValueWithinLimits(item, value);
+                        bool isOk = hasRequiredDependency && ParseCommon.IsValueWithinLimits(item, value);
 
                         // 一旦有一个 false，则整体不是 OK
                         if (!isOk)
@@ -307,6 +288,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
 
                         // 添加不重复矩形框
                         ParseCommon.AddRect(addedRectKeys, result.Box, param.IsAutoStudy ? true : isOk, ref nodeResult);
+                        if (dependencyRect.HasValue)
+                        {
+                            ParseCommon.AddRect(addedRectKeys, dependencyRect.Value,
+                                param.IsAutoStudy ? true : isOk, ref nodeResult);
+                            ParseCommon.AddAstMeasurementArrow(nodeResult.AlgorithmResult, result.Box, dependencyRect,
+                                false, false, false, resultIndex + 1, matchedResults.Count);
+                        }
 
                         hasData = true;
                     }
@@ -420,118 +408,35 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             }
         }
 
-        /// <summary>
-        /// 辅助方法
-        /// </summary>
-        /// <param name="a"></param>
-        /// <param name="b"></param>
-        /// <returns></returns>
-        public static Rect GetDistanceRect(Rect a, Rect b)
+        /// <summary>按当前模型标签名称取得类别编号，缺失时返回-1以避免串用其它类别。</summary>
+        /// <param name="classNames">节点实际加载的模型标签。</param>
+        /// <param name="expectedName">业务要求的标签名称。</param>
+        /// <returns>类别编号；不存在时返回-1。</returns>
+        internal static int GetClassId(IReadOnlyList<string> classNames, string expectedName)
         {
-            // 辅助数值
-            int aRight = a.X + a.Width;
-            int bRight = b.X + b.Width;
-            int aBottom = a.Y + a.Height;
-            int bBottom = b.Y + b.Height;
+            if (classNames == null || string.IsNullOrWhiteSpace(expectedName))
+                return -1;
 
-            // 判断水平完全不重叠 → 水平距离矩形
-            if (aRight < b.X || bRight < a.X)
+            for (int index = 0; index < classNames.Count; index++)
             {
-                // 水平间距
-                int left = Math.Min(aRight, bRight);
-                int right = Math.Max(a.X, b.X);
-
-                // 垂直方向取重叠部分
-                int top = Math.Max(a.Y, b.Y);
-                int bottom = Math.Min(aBottom, bBottom);
-
-                return new Rect(
-                    left,
-                    top,
-                    right - left,
-                    Math.Max(0, bottom - top)
-                );
+                if (string.Equals(classNames[index]?.Trim(), expectedName,
+                    StringComparison.OrdinalIgnoreCase))
+                    return index;
             }
 
-            // 判断垂直完全不重叠 → 垂直距离矩形
-            if (aBottom < b.Y || bBottom < a.Y)
-            {
-                // 垂直间距
-                int top = Math.Min(aBottom, bBottom);
-                int bottom = Math.Max(a.Y, b.Y);
-
-                // 水平方向取重叠部分
-                int left = Math.Max(a.X, b.X);
-                int right = Math.Min(aRight, bRight);
-
-                return new Rect(
-                    left,
-                    top,
-                    Math.Max(0, right - left),
-                    bottom - top
-                );
-            }
-
-            // ✅ 斜向情况 → 自动判断哪个方向距离更短
-            int horizontalDist = 0;
-            if (aRight < b.X) horizontalDist = b.X - aRight;
-            else if (bRight < a.X) horizontalDist = a.X - bRight;
-
-            int verticalDist = 0;
-            if (aBottom < b.Y) verticalDist = b.Y - aBottom;
-            else if (bBottom < a.Y) verticalDist = a.Y - bBottom;
-
-            // 若水平更短 → 水平距离矩形
-            if (horizontalDist <= verticalDist)
-            {
-                int left = Math.Min(aRight, bRight);
-                int right = Math.Max(a.X, b.X);
-
-                int top = Math.Max(a.Y, b.Y);
-                int bottom = Math.Min(aBottom, bBottom);
-
-                return new Rect(
-                    left,
-                    top,
-                    right - left,
-                    Math.Max(0, bottom - top)
-                );
-            }
-            else // 垂直更短 → 垂直距离矩形
-            {
-                int top = Math.Min(aBottom, bBottom);
-                int bottom = Math.Max(a.Y, b.Y);
-
-                int left = Math.Max(a.X, b.X);
-                int right = Math.Min(aRight, bRight);
-
-                return new Rect(
-                    left,
-                    top,
-                    Math.Max(0, right - left),
-                    bottom - top
-                );
-            }
+            return -1;
         }
 
-        public static double GetRegionOverlapPercentage(Rect A, Rect B)
+        /// <summary>竖直物料按检测框中心X从左到右排序，供屏蔽网与端子头稳定配对。</summary>
+        /// <param name="results">待排序的目标。</param>
+        /// <returns>排序后的新列表。</returns>
+        private static List<DetResult> OrderByHorizontalPosition(IEnumerable<DetResult> results)
         {
-            Rect inter = A & B;       // 直接取交集
-
-            // 没有交集，直接返回0
-            if (inter.Width <= 0 || inter.Height <= 0)
-                return 0;
-
-            // A 面积
-            double areaA = A.Width * A.Height;
-            if (areaA <= 0) return 0;
-
-            // 交集面积
-            double interArea = inter.Width * inter.Height;
-
-            // 占比 = 交集面积 / A 面积
-            return interArea / areaA * 100.0; // 返回百分比
-
+            return (results ?? Enumerable.Empty<DetResult>())
+                .OrderBy(result => result.Box.X + result.Box.Width / 2.0)
+                .ThenBy(result => result.Box.Y + result.Box.Height / 2.0)
+                .ToList();
         }
+
     }
 }

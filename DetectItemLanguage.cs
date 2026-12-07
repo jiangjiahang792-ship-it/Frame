@@ -89,6 +89,13 @@ namespace TDJS_Vision
             { "注塑状态存在", "DetectItem.InjectionExists" },
             { "水口", "DetectItem.Gate" },
             { "端子头", "DetectItem.TerminalHead" },
+            { "屏蔽网顶部到端子头顶部的距离", "DetectItem.ShieldingMeshTopToTerminalHeadTopDistance" },
+            { "屏蔽网长度", "DetectItem.ShieldingMeshLength" },
+            { "屏蔽网宽度", "DetectItem.ShieldingMeshWidth" },
+            { "端子头面积", "DetectItem.TerminalHeadArea" },
+            { "铝箔长度", "DetectItem.AluminumFoilLength" },
+            { "铝箔宽度", "DetectItem.AluminumFoilWidth" },
+            { "胶皮面积", "DetectItem.RubberArea" },
             { "红线数量", "DetectItem.RedWireCount" },
             { "黑线数量", "DetectItem.BlackWireCount" },
             { "红黑线序", "DetectItem.RedBlackWireOrder" },
@@ -140,7 +147,19 @@ namespace TDJS_Vision
 
         public static string GetDisplayName(string name)
         {
-            return LanguageManager.T(NormalizeName(name));
+            string normalizedName = NormalizeName(name);
+            if (string.IsNullOrWhiteSpace(normalizedName))
+                return normalizedName;
+
+            string translatedName = LanguageManager.T(normalizedName);
+            if (!string.Equals(translatedName, normalizedName, System.StringComparison.Ordinal))
+                return translatedName;
+
+            // 客户端可能只增量替换程序或检测项文件，外置语言包尚未包含新键。
+            // 此时必须回退到内置中文名称，不能把 DetectItem.* 内部键直接显示给操作员。
+            return KeyToChineseName.TryGetValue(normalizedName, out string chineseName)
+                ? chineseName
+                : normalizedName;
         }
 
         public static void NormalizeItems(IEnumerable<DetectItemInfo> items)

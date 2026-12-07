@@ -244,8 +244,12 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             ASTStation1Parse.Parse(det_results, result_count, param, Process, ref res);
                                             break;
                                         case ModelName.AST_工位2模型:
-                                        case ModelName.AST高曝光线芯模型:
                                             ASTStation2Parse.Parse(det_results, result_count, param, Process, ref res);
+                                            break;
+                                        case ModelName.AST高曝光线芯模型:
+                                            // 高曝光业务每帧只有一个线芯目标；过滤结果必须统一贯通测量、绘制和类别框订阅。
+                                            det_results = ASTStation2Parse.KeepHighestScoreHighExposureTarget(det_results);
+                                            ASTStation2Parse.Parse(det_results, det_results.Count, param, Process, ref res);
                                             break;
                                         case ModelName.AST_工位3模型:
                                             ASTStation3Parse.Parse(det_results, result_count, param, Process, ref res);

@@ -30,6 +30,8 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
     /// <summary>Demo原生C ABI适配器，句柄延迟创建以支持WinForms设计器及无模型方案。</summary>
     public sealed class NativeShapeMatcher : IMaskedShapeMatcher
     {
+        /// <summary>相邻轮廓点允许的最大像素距离平方；原生轮廓来自八邻域追踪，超过该值表示路径已经跳段。</summary>
+        private const float MaximumContinuousStepSquared = 64F;
         /// <summary>由SafeHandle独占的原生模型。</summary>
         private ShapeMatcherSafeHandle _handle;
         /// <summary>防止释放后重新创建句柄。</summary>
@@ -210,11 +212,41 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
             {
                 int end = first + 1;
                 while (end < written && ids[end] == ids[first]) end++;
-                var path = new PointF[end - first];
-                for (int i = first; i < end; i++) path[i - first] = new PointF(xy[i * 2], xy[i * 2 + 1]);
-                paths.Add(path); first = end;
+                AppendContinuousPaths(paths, xy, first, end);
+                first = end;
             }
             return paths;
+        }
+
+        /// <summary>
+        /// 将同一原生编号内发生大跨度跳跃的点再次断段，避免绘制时产生跨越整幅图像的伪连线。
+        /// </summary>
+        private static void AppendContinuousPaths(List<PointF[]> paths, float[] xy, int first, int end)
+        {
+            var segment = new List<PointF>(end - first);
+            for (int index = first; index < end; index++)
+            {
+                var point = new PointF(xy[index * 2], xy[index * 2 + 1]);
+                if (!ContourCompatibility.IsFinite(point.X) || !ContourCompatibility.IsFinite(point.Y))
+                    continue;
+
+                if (segment.Count > 0)
+                {
+                    PointF previous = segment[segment.Count - 1];
+                    float deltaX = point.X - previous.X;
+                    float deltaY = point.Y - previous.Y;
+                    if (deltaX * deltaX + deltaY * deltaY > MaximumContinuousStepSquared)
+                    {
+                        paths.Add(segment.ToArray());
+                        segment.Clear();
+                    }
+                }
+
+                segment.Add(point);
+            }
+
+            if (segment.Count > 0)
+                paths.Add(segment.ToArray());
         }
 
         /// <summary>保持Demo搜索参数和分数语义，直接传递Mat，不执行Bitmap往返。</summary>

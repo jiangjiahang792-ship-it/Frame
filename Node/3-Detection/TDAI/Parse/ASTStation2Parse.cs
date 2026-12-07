@@ -45,6 +45,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             if (nodeResult == null) throw new ArgumentNullException(nameof(nodeResult));
             // 高曝光模型只有out_line，不能套用工位2其它部件的类别定义。
             bool isHighExposure = param.ModelName == ModelName.AST高曝光线芯模型;
+            if (isHighExposure)
+                results = KeepHighestScoreHighExposureTarget(results);
             int exposedCoreClassId = isHighExposure ? 0 : 1;
             if (string.IsNullOrWhiteSpace(param.CurDetectItemName) ||
                 !Solution.Instance.DetectItemDic.TryGetValue(param.CurDetectItemName, out var deteItems) || deteItems == null)
@@ -87,6 +89,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             results = results == null ? new List<DetResult>() :
                 results.Where(r => r.Box.Width > 0 && r.Box.Height > 0).ToList();
             var copperRings = results.Where(r => r.ClassId == 4).ToList();
+            var shieldingMeshes = results.Where(r => r.ClassId == 3).ToList();
             var rubbers = results.Where(r => r.ClassId == 5).ToList();
             var aluminumFoils = results.Where(r => r.ClassId == 7).ToList();
             var detectResults = new Dictionary<string, List<SingleDetectResult>>();
@@ -173,9 +176,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                     case "DetectItem.FlyingWire":
                         // 飞丝是数量型检测项，模板配置错误时也按数量统计，避免输出单个框的伪尺寸。
                         isCountItem = true;
-                        // 与工位1 SEG保持一致：完整位于最近铜环底边以下的飞丝忽略，跨越底边的飞丝仍报警。
+                        // 现场有效区域从最近屏蔽网顶部开始：完整位于该边界以下的飞丝忽略，跨越边界的飞丝仍报警。
                         // 继续叠加既有铝箔交叠过滤，任一屏蔽条件满足时都不计入飞丝数量。
-                        extractValueFunc = r => r.ClassId == 6 && !IsFullyBelowCopperRing(r.Box, copperRings) &&
+                        extractValueFunc = r => r.ClassId == 6 && !IsFullyBelowShieldingMeshTop(r.Box, shieldingMeshes) &&
                             !HasAluminumFoilOverlap(r.Box, aluminumFoils)
                             ? (float?)1F : null;
                         break;
@@ -265,6 +268,33 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             }
         }
 
+        /// <summary>
+        /// AST高曝光模型每帧只保留分数最高的有效out_line框，避免重复框同时参与尺寸判定、绘制和下游订阅。
+        /// 分数相同时保留模型输出顺序中的第一个，保证结果稳定且不增加排序开销。
+        /// </summary>
+        /// <param name="results">模型输出的原始检测框。</param>
+        /// <returns>最多包含一个类别0目标的新列表；没有有效目标时返回空列表。</returns>
+        public static List<DetResult> KeepHighestScoreHighExposureTarget(IEnumerable<DetResult> results)
+        {
+            bool hasBestResult = false;
+            DetResult bestResult = default;
+            if (results != null)
+            {
+                foreach (DetResult result in results)
+                {
+                    if (result.ClassId != 0 || result.Box.Width <= 0 || result.Box.Height <= 0 ||
+                        float.IsNaN(result.Score) || float.IsInfinity(result.Score))
+                        continue;
+                    if (!hasBestResult || result.Score > bestResult.Score)
+                    {
+                        bestResult = result;
+                        hasBestResult = true;
+                    }
+                }
+            }
+            return hasBestResult ? new List<DetResult> { bestResult } : new List<DetResult>();
+        }
+
         /// <summary>保存单项判定和有效学习样本，学习期间与RL12一致默认显示OK。</summary>
         private static bool AddValue(DetectItemInfo item, float value, bool isCountItem, NodeParamTDAI param,
             StudySession study, List<SingleDetectResult> singleResults)
@@ -308,15 +338,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
         }
 
         /// <summary>
-        /// 判断飞丝是否完整位于最近铜环底边以下；未检出铜环或飞丝跨越底边时不屏蔽。
+        /// 判断飞丝是否完整位于最近屏蔽网顶部以下；未检出屏蔽网或飞丝跨越顶部时不屏蔽。
         /// </summary>
         /// <param name="flyingWire">飞丝检测框。</param>
-        /// <param name="copperRings">当前图像中的铜环检测结果。</param>
-        /// <returns>完整位于最近铜环底边以下时返回 true。</returns>
-        private static bool IsFullyBelowCopperRing(Rect flyingWire, List<DetResult> copperRings)
+        /// <param name="shieldingMeshes">当前图像中的屏蔽网检测结果。</param>
+        /// <returns>完整位于最近屏蔽网顶部以下时返回 true。</returns>
+        private static bool IsFullyBelowShieldingMeshTop(Rect flyingWire, List<DetResult> shieldingMeshes)
         {
-            Rect? nearestCopperRing = FindNearestCopperRing(flyingWire, copperRings);
-            return nearestCopperRing.HasValue && flyingWire.Top >= nearestCopperRing.Value.Bottom;
+            Rect? nearestShieldingMesh = FindNearestBox(flyingWire, shieldingMeshes);
+            return nearestShieldingMesh.HasValue && flyingWire.Top >= nearestShieldingMesh.Value.Top;
         }
 
         /// <summary>为每个部件选择中心最近的胶皮；同距时按坐标稳定选择，避免依赖模型输出顺序。</summary>

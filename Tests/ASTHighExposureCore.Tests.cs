@@ -18,11 +18,15 @@ internal static class ASTHighExposureCoreTests
         Solution.Instance.DetectItemDic["高曝光验证"] = new List<DetectItemInfo> { width, length };
         var param = new NodeParamTDAI { CurDetectItemName = "高曝光验证", ModelName = ModelName.AST高曝光线芯模型, Scale = 0.5F };
         var boxes = new List<DetResult> {
-            new DetResult { ClassId = 0, Box = new Rect(10, 20, 20, 40) },
+            new DetResult { ClassId = 0, Score = 0.91F, Box = new Rect(10, 20, 20, 40) },
+            new DetResult { ClassId = 0, Score = 0.72F, Box = new Rect(30, 20, 60, 80) },
             new DetResult { ClassId = 1, Box = new Rect(60, 20, 6, 8) }
         };
         var result = Parse(param, boxes);
         Check(Value(result, width.Name) == 20 && Value(result, length.Name) == 40 && result.IsOk, "类别0宽度长度解析错误");
+        List<DetResult> filtered = ASTStation2Parse.KeepHighestScoreHighExposureTarget(boxes);
+        Check(filtered.Count == 1 && Math.Abs(filtered[0].Score - 0.91F) < 0.0001F,
+            "高曝光模型未只保留最高分目标");
         Check(!width.IsCountItem, "尺寸项未纠正数量类型");
         param.NeedConvert = true;
         result = Parse(param, boxes);
@@ -45,7 +49,7 @@ internal static class ASTHighExposureCoreTests
         param.StudyPercentage = 0;
         Parse(param, boxes);
         Check(!param.IsAutoStudy && float.Parse(width.MinValue) == 20 && float.Parse(length.MaxValue) == 40, "自动学习尺寸错误");
-        Console.WriteLine("AST高曝光线芯：8项验证通过。");
+        Console.WriteLine("AST高曝光线芯：9项验证通过。");
     }
 
     /// <summary>解析一帧离线检测框。</summary>
