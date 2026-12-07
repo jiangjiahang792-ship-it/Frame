@@ -27,6 +27,26 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         /// <summary>建立可替换的会话。</summary>
         internal NewContourMatchSession(Func<IShapeMatcher> factory = null) { _factory = factory ?? (() => new NativeShapeMatcher()); }
 
+        /// <summary>
+        /// 仅根据已保存参数恢复原生模板句柄和轮廓缓存，不读取上游图像或执行搜索。
+        /// </summary>
+        /// <param name="parameters">已保存的轮廓匹配参数快照。</param>
+        /// <param name="token">方案加载取消令牌。</param>
+        internal void Preload(NodeParamNewContourMatch parameters, CancellationToken token)
+        {
+            lock (_gate)
+            {
+                token.ThrowIfCancellationRequested();
+                if (_disposed)
+                    throw new ObjectDisposedException(nameof(NewContourMatchSession));
+                if (parameters == null)
+                    throw new InvalidOperationException("请先配置轮廓模板参数。");
+
+                NativeShapeMatcher.ValidateFind(parameters.FindOptions);
+                EnsureModels(parameters, token);
+            }
+        }
+
         /// <summary>按区域搜索各启用模板，将坐标恢复至原图后统一排序、去重和限数。</summary>
         internal NewContourMatchExecution Execute(Mat source, NodeParamNewContourMatch parameters, CancellationToken token)
         {

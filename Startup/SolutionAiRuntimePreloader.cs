@@ -29,9 +29,10 @@ namespace TDJS_Vision.Startup
         /// <summary>
         /// 按流程和节点顺序预加载所有已启用且已配置的 AI 节点。
         /// </summary>
-        public static void PreloadEnabledNodes()
+        /// <param name="stage">当前需要执行的预加载阶段。</param>
+        public static void PreloadEnabledNodes(NodeRuntimePreloadStage stage)
         {
-            List<RuntimePreloadTarget> targets = CollectTargets();
+            List<RuntimePreloadTarget> targets = CollectTargets(stage);
             if (targets.Count == 0)
             {
                 StartupProgressContext.ReportItem(
@@ -86,7 +87,8 @@ namespace TDJS_Vision.Startup
         /// 收集需要预加载的节点，并保持方案中的流程和节点原始顺序。
         /// </summary>
         /// <returns>待顺序预加载的节点集合。</returns>
-        private static List<RuntimePreloadTarget> CollectTargets()
+        /// <param name="stage">当前需要执行的预加载阶段。</param>
+        private static List<RuntimePreloadTarget> CollectTargets(NodeRuntimePreloadStage stage)
         {
             List<RuntimePreloadTarget> targets = new List<RuntimePreloadTarget>();
             if (Solution.Instance.AllProcesses == null)
@@ -99,7 +101,7 @@ namespace TDJS_Vision.Startup
                 if (!process.Enable)
                     continue;
 
-                CollectProcessTargets(process, process.ProcessName, targets, 0);
+                CollectProcessTargets(process, process.ProcessName, targets, 0, stage);
             }
 
             return targets;
@@ -112,7 +114,13 @@ namespace TDJS_Vision.Startup
         /// <param name="processName">当前流程显示名称。</param>
         /// <param name="targets">待预加载目标集合。</param>
         /// <param name="depth">组合模块递归深度。</param>
-        private static void CollectProcessTargets(Process process, string processName, List<RuntimePreloadTarget> targets, int depth)
+        /// <param name="stage">当前需要执行的预加载阶段。</param>
+        private static void CollectProcessTargets(
+            Process process,
+            string processName,
+            List<RuntimePreloadTarget> targets,
+            int depth,
+            NodeRuntimePreloadStage stage)
         {
             if (process == null || process.Nodes == null)
                 return;
@@ -125,12 +133,14 @@ namespace TDJS_Vision.Startup
                     continue;
 
                 INodeRuntimePreloader preloader = node as INodeRuntimePreloader;
-                if (preloader != null && preloader.HasSavedRuntimeConfiguration)
+                if (preloader != null &&
+                    preloader.RuntimePreloadStage == stage &&
+                    preloader.HasSavedRuntimeConfiguration)
                     targets.Add(new RuntimePreloadTarget(processName, node, preloader));
 
                 NodeCompositeModule compositeModule = node as NodeCompositeModule;
                 if (compositeModule != null)
-                    CollectCompositeModuleTargets(compositeModule, processName, targets, depth);
+                    CollectCompositeModuleTargets(compositeModule, processName, targets, depth, stage);
             }
         }
 
@@ -141,7 +151,13 @@ namespace TDJS_Vision.Startup
         /// <param name="ownerProcessName">外层流程显示名称。</param>
         /// <param name="targets">待预加载目标集合。</param>
         /// <param name="depth">当前组合模块递归深度。</param>
-        private static void CollectCompositeModuleTargets(NodeCompositeModule module, string ownerProcessName, List<RuntimePreloadTarget> targets, int depth)
+        /// <param name="stage">当前需要执行的预加载阶段。</param>
+        private static void CollectCompositeModuleTargets(
+            NodeCompositeModule module,
+            string ownerProcessName,
+            List<RuntimePreloadTarget> targets,
+            int depth,
+            NodeRuntimePreloadStage stage)
         {
             if (depth >= MaxCompositePreloadDepth)
             {
@@ -159,7 +175,7 @@ namespace TDJS_Vision.Startup
                     return;
 
                 string innerProcessName = BuildNodeText(ownerProcessName, module);
-                CollectProcessTargets(innerProcess, innerProcessName, targets, depth + 1);
+                CollectProcessTargets(innerProcess, innerProcessName, targets, depth + 1, stage);
             }
             catch (Exception ex)
             {

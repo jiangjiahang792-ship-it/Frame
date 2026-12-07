@@ -18,6 +18,11 @@ namespace TDJS_Vision.Node._3_Detection.Unsupervised
     public class NodeUnsupervisedDetection : NodeBase, INodeRuntimePreloader
     {
         /// <summary>
+        /// 无监督原生运行时需在 TDAI 加载前完成预热，避免 DLL 搜索路径竞争。
+        /// </summary>
+        public NodeRuntimePreloadStage RuntimePreloadStage => NodeRuntimePreloadStage.BeforeTDAILoad;
+
+        /// <summary>
         /// 无监督模板加载与推理运行适配器。
         /// </summary>
         private readonly UnsupervisedDetectionRuntime _runtime = new UnsupervisedDetectionRuntime();

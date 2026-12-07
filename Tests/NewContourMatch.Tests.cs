@@ -97,10 +97,15 @@ internal static class NewContourMatchTests
         using(var session=(IDisposable)Activator.CreateInstance(type,Flags,null,new object[]{null},null))
         using(var image=Transform(template,0,1,1)) {
             var execute=type.GetMethod("Execute",Flags);
+            var preload=type.GetMethod("Preload",Flags);
+            preload.Invoke(session,new object[]{parameters,CancellationToken.None});
+            var preloadedModels=type.GetField("_models",Flags).GetValue(session);
             for(int i=0;i<2;i++) {
                 var result=execute.Invoke(session,new object[]{image,parameters,CancellationToken.None});
                 var matches=(IReadOnlyList<ShapeMatchResult>)result.GetType().GetProperty("Matches",Flags).GetValue(result);
                 Check(matches.Count==1,"多模板去重或缓存失败");
+                Check(ReferenceEquals(preloadedModels,type.GetField("_models",Flags).GetValue(session)),
+                    "预热后首轮搜索重复恢复模板");
             }
             parameters.AllSearch=false;parameters.SearchRegion=new Rectangle(0,0,40,40);
             var outside=execute.Invoke(session,new object[]{image,parameters,CancellationToken.None});

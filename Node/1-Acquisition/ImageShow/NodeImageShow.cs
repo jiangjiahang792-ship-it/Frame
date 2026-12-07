@@ -13,6 +13,7 @@ using TDJS_Vision.ResourceManagement;
 namespace TDJS_Vision.Node._1_Acquisition.ImageSource
 {
 
+    [NodeExecutionWarmup(typeof(NodeImageShow))]
     public partial class NodeImageShow : NodeBase
     {
         /// <summary>所有图像显示节点共享、但按窗口分别计时的可替换帧率门控器。</summary>

@@ -194,9 +194,13 @@ namespace TDJS_Vision
                         }
                         DevicesRestored?.Invoke(null, flag);
                         // 所有流程节点和参数恢复完成后顺序预加载 AI 运行时，覆盖软件启动和手动打开方案入口。
-                        SolutionAiRuntimePreloader.PreloadEnabledNodes();
+                        SolutionAiRuntimePreloader.PreloadEnabledNodes(NodeRuntimePreloadStage.BeforeTDAILoad);
                         // TDAI/YOLO 会加载另一套 native 依赖，必须等无监督和大模型预加载完成后再启动。
                         StartupAiRuntimeLoadGate.FlushDeferredTDAILoads();
+                        // 模型 Init 完成不代表首轮推理已就绪；在运行门禁内顺序触发真实底层推理。
+                        SolutionAiRuntimePreloader.PreloadEnabledNodes(NodeRuntimePreloadStage.AfterTDAILoad);
+                        // 预编译所有已启用节点的执行入口，消除简单逻辑、绘制和显示节点的首轮JIT开销。
+                        SolutionNodeExecutionPrewarmer.PrewarmEnabledNodes();
                     }
                     Solution.Instance.NodeCount = SolConfig.NodeCount;
                     FormGlobalSignal.StartHeartbeatSignals();

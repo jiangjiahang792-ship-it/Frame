@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Threading;
@@ -14,8 +15,32 @@ using TDJS_Vision.Node._3_Detection.TDAI;
 namespace TDJS_Vision.Node._3_Detection.NewContourMatch
 {
     /// <summary>形状轮廓模板匹配节点，保留桌面Demo参数与可替换原生算法。</summary>
-    public sealed class NodeNewContourMatch : NodeBase, IDynamicResultVariableProvider, IDynamicResultVariableTypeProvider
+    public sealed class NodeNewContourMatch : NodeBase, IDynamicResultVariableProvider,
+        IDynamicResultVariableTypeProvider, INodeRuntimePreloader
     {
+        /// <summary>
+        /// 轮廓原生模板在 TDAI 模型加载完成后恢复，避免多套 native 运行库并发初始化。
+        /// </summary>
+        public NodeRuntimePreloadStage RuntimePreloadStage => NodeRuntimePreloadStage.AfterTDAILoad;
+
+        /// <summary>
+        /// 获取当前节点是否存在至少一个可恢复的已启用轮廓模板。
+        /// </summary>
+        public bool HasSavedRuntimeConfiguration
+        {
+            get
+            {
+                NodeParamNewContourMatch parameters =
+                    (ParamForm as NodeParamFormNewContourMatch)?.SavedParameters;
+                return parameters?.GetTemplates().Any(template =>
+                    template != null &&
+                    template.Enabled &&
+                    template.Model?.ModelOptions != null &&
+                    template.Model.ModelImageBytes != null &&
+                    template.Model.ModelImageBytes.Length > 0) == true;
+            }
+        }
+
         /// <summary>初始化节点及Designer参数页，不在构造时加载原生DLL。</summary>
         public NodeNewContourMatch(int nodeId, string nodeName, Process process, NodeType nodeType) : base(nodeId, nodeName, process, nodeType)
         {
@@ -59,6 +84,31 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
                 throw;
             }
             finally { NodeResultResourceManager.Release(pending); }
+        }
+
+        /// <summary>
+        /// 在方案加载期间恢复已启用轮廓模板的原生句柄与轮廓缓存。
+        /// </summary>
+        /// <returns>轮廓模板预加载任务。</returns>
+        public Task PreloadSavedRuntimeAsync()
+        {
+            NodeParamFormNewContourMatch form = ParamForm as NodeParamFormNewContourMatch;
+            NodeParamNewContourMatch parameters = form?.SavedParameters;
+            if (form == null || parameters == null)
+                throw new InvalidOperationException("形状轮廓模板匹配节点参数为空，无法预热。");
+
+            return Task.Run(() =>
+            {
+                Stopwatch stopwatch = Stopwatch.StartNew();
+                form.PreloadRuntime(parameters, CancellationToken.None);
+                stopwatch.Stop();
+                LogHelper.AddLog(
+                    MsgLevel.Info,
+                    $"轮廓模板预热完成：节点={ID}.{NodeName}，" +
+                    $"模板={parameters.GetTemplates().Count(template => template != null && template.Enabled)}，" +
+                    $"耗时={stopwatch.ElapsedMilliseconds}毫秒。",
+                    true);
+            });
         }
 
         /// <summary>选择上游原始图像，不隐式合并多图、不修改上游图像。</summary>

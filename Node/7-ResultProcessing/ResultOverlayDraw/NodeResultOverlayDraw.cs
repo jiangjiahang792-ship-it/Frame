@@ -25,6 +25,7 @@ namespace TDJS_Vision.Node._7_ResultProcessing.ResultOverlayDraw
     /// <summary>
     /// 结果叠加绘制节点，负责把订阅到的测量/检测结果转换为统一的显示结果。
     /// </summary>
+    [NodeExecutionWarmup(typeof(ResultOverlayDrawBuilder))]
     public class NodeResultOverlayDraw : NodeBase, INodeSubscriptionDependencyProvider
     {
         public NodeResultOverlayDraw(int nodeId, string nodeName, Process process, NodeType nodeType)

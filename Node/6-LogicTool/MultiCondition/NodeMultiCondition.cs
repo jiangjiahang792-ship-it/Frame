@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
 {
+    [NodeExecutionWarmup(typeof(MultiConditionEvaluator))]
     public class NodeMultiCondition : NodeBase, INodeSubscriptionDependencyProvider,
         IDynamicResultVariableProvider, IDynamicResultVariableTypeProvider
     {

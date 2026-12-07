@@ -2,6 +2,7 @@ using Logger;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -19,8 +20,26 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
     /// <summary>
     /// TDAI AI检测节点。
     /// </summary>
-    public class NodeTDAI : NodeBase
+    public class NodeTDAI : NodeBase, INodeRuntimePreloader
     {
+        /// <summary>
+        /// TDAI 必须在模型加载门禁放行后再执行首轮推理预热。
+        /// </summary>
+        public NodeRuntimePreloadStage RuntimePreloadStage => NodeRuntimePreloadStage.AfterTDAILoad;
+
+        /// <summary>
+        /// 获取当前节点是否具备可用于预热的已保存 AI 配置。
+        /// </summary>
+        public bool HasSavedRuntimeConfiguration
+        {
+            get
+            {
+                NodeParamTDAI param = ParamForm?.Params as NodeParamTDAI;
+                return param?.AIInputInfo != null &&
+                    !string.IsNullOrWhiteSpace(param.AIInputInfo.ModelInfo.ModelPath);
+            }
+        }
+
         /// <summary>
         /// 当前检测项配置切换或检测项上下限被运行过程更新时触发。
         /// </summary>
@@ -486,6 +505,85 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                 }
             }
             return new NodeReturn(NodeRunFlag.StopRun);
+        }
+
+        /// <summary>
+        /// 等待已保存的 TDAI 模型加载完成，并使用虚拟图执行一次无业务副作用的底层推理。
+        /// </summary>
+        /// <returns>模型预热任务。</returns>
+        public async Task PreloadSavedRuntimeAsync()
+        {
+            NodeParamTDAI param = ParamForm?.Params as NodeParamTDAI;
+            if (param == null)
+                throw new InvalidOperationException("TDAI节点参数为空，无法执行模型预热。");
+
+            Task modelLoadTask = param.ModelLoadTask ?? Task.CompletedTask;
+            await modelLoadTask.ConfigureAwait(false);
+            EnsureModelReady(param);
+
+            await Task.Run(() => WarmupModel(param)).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// 直接调用当前模型句柄的推理入口，仅触发运行时初始化与缓存。
+        /// </summary>
+        /// <param name="param">已完成模型加载的节点参数。</param>
+        private static void WarmupModel(NodeParamTDAI param)
+        {
+            int inputSize = param.AIInputInfo.ModelSize;
+            if (inputSize <= 0)
+                throw new InvalidOperationException($"TDAI模型输入尺寸无效：{inputSize}。");
+
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            using (var warmupImage = new Mat(inputSize, inputSize, MatType.CV_8UC3, Scalar.Black))
+            {
+                switch (param.Yolo8.ModelType)
+                {
+                    case ModelType.DET:
+                        RequireModelHandle<Yolo8Det>(param).Detect(warmupImage);
+                        break;
+                    case ModelType.OBB:
+                        RequireModelHandle<Yolo8Obb>(param).Detect(warmupImage);
+                        break;
+                    case ModelType.SEG:
+                        RequireModelHandle<Yolo8Seg>(param).Detect(warmupImage, 0, 0, true);
+                        break;
+                    case ModelType.POSE:
+                        RequireModelHandle<Yolo8Pose>(param).Detect(warmupImage);
+                        break;
+                    case ModelType.CLS:
+                        RequireModelHandle<Yolo8Cls>(param).Classify(warmupImage, 1);
+                        break;
+                    default:
+                        throw new NotSupportedException($"当前TDAI模型类型不支持预热：{param.Yolo8.ModelType}。");
+                }
+            }
+            stopwatch.Stop();
+
+            LogHelper.AddLog(
+                MsgLevel.Info,
+                $"TDAI模型预热完成：节点={param.NodeName}，类型={param.Yolo8.ModelType}，" +
+                $"输入={inputSize}x{inputSize}，耗时={stopwatch.ElapsedMilliseconds}毫秒，模型={param.LoadedModelPath}。",
+                true);
+        }
+
+        /// <summary>
+        /// 获取并校验指定类型的模型句柄，防止配置类型与运行句柄不一致时继续预热。
+        /// </summary>
+        /// <typeparam name="TModel">期望的模型句柄类型。</typeparam>
+        /// <param name="param">当前节点参数。</param>
+        /// <returns>类型匹配的模型句柄。</returns>
+        private static TModel RequireModelHandle<TModel>(NodeParamTDAI param)
+            where TModel : class, IYolo8
+        {
+            TModel model = param.Yolo8 as TModel;
+            if (model == null)
+            {
+                throw new InvalidOperationException(
+                    $"TDAI模型句柄类型不匹配，期望={typeof(TModel).Name}，实际={param.Yolo8?.GetType().Name ?? "null"}。");
+            }
+
+            return model;
         }
 
         /// <summary>

@@ -131,5 +131,15 @@ namespace TDJS_Vision.Node._3_Detection.NewContourMatch
         {
             return _runtimeSession.Execute(source, parameters, token);
         }
+
+        /// <summary>
+        /// 根据已保存参数预先恢复生产轮廓模板会话，不需要上游图像。
+        /// </summary>
+        /// <param name="parameters">已保存的参数快照。</param>
+        /// <param name="token">方案加载取消令牌。</param>
+        internal void PreloadRuntime(NodeParamNewContourMatch parameters, CancellationToken token)
+        {
+            _runtimeSession.Preload(parameters, token);
+        }
     }
 }
