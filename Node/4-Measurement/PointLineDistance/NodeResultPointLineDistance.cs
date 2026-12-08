@@ -23,9 +23,9 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
         public double EndX { get; set; }
         /// <summary>获取或设置直线终点 Y。</summary>
         public double EndY { get; set; }
-        /// <summary>获取或设置垂足 X。</summary>
+        /// <summary>获取或设置轴向测量线与无限直线交点 X。</summary>
         public double FootX { get; set; }
-        /// <summary>获取或设置垂足 Y。</summary>
+        /// <summary>获取或设置轴向测量线与无限直线交点 Y。</summary>
         public double FootY { get; set; }
         /// <summary>获取或设置单目标算法耗时。</summary>
         public double AlgorithmMs { get; set; }
@@ -63,7 +63,7 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
         public bool JudgeOk { get; set; } = true;
 
         /// <summary>
-        /// 点到线垂直距离。
+        /// 点沿选定坐标轴方向到无限直线的距离。
         /// </summary>
         [SubscriptionOutput]
         [DisplayName("点到线距离")]
@@ -112,17 +112,17 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
         public double? EndY { get; set; }
 
         /// <summary>
-        /// 垂足 X。
+        /// 轴向测量线与无限直线交点 X。
         /// </summary>
         [SubscriptionOutput]
-        [DisplayName("垂足X")]
+        [DisplayName("交点X")]
         public double? FootX { get; set; }
 
         /// <summary>
-        /// 垂足 Y。
+        /// 轴向测量线与无限直线交点 Y。
         /// </summary>
         [SubscriptionOutput]
-        [DisplayName("垂足Y")]
+        [DisplayName("交点Y")]
         public double? FootY { get; set; }
 
         /// <summary>

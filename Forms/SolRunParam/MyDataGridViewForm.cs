@@ -78,6 +78,11 @@ namespace TDJS_Vision.Forms.SolRunParam
         public bool ExplicitJudgmentOk { get; set; }
 
         /// <summary>
+        /// 当前行是否允许编辑补偿值；AI检测项和四则运算来源条件为true。
+        /// </summary>
+        public bool CanEditCompensation { get; set; }
+
+        /// <summary>
         /// 从AI检测项创建运行参数表格行。
         /// </summary>
         /// <param name="info">AI检测项配置。</param>
@@ -87,6 +92,7 @@ namespace TDJS_Vision.Forms.SolRunParam
             return new RunParamGridItem
             {
                 SourceType = RunParamGridSourceType.DetectItem,
+                CanEditCompensation = true,
                 Info = CloneInfo(info)
             };
         }
@@ -305,7 +311,7 @@ namespace TDJS_Vision.Forms.SolRunParam
                 row.Cells[CountItemColumnIndex].Value = info.IsCountItem;
                 row.Cells[CompensationColumnIndex].Value = info.Compensation;
                 row.Cells[HiddenColumnIndex].Value = info.IsManualTuningHidden;
-                row.Cells[CompensationColumnIndex].ReadOnly = item.SourceType == RunParamGridSourceType.MultiCondition;
+                row.Cells[CompensationColumnIndex].ReadOnly = !item.CanEditCompensation;
 
                 ApplyJudgmentCellColors(row, item);
 

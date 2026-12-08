@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using TDJS_Vision.Node._4_Measurement.Common;
 
@@ -44,6 +45,11 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
         public string Value1 { get; set; }
 
         public string Value2 { get; set; }
+
+        /// <summary>
+        /// 四则运算结果在本条件判定前叠加的补偿值；历史方案默认为0。
+        /// </summary>
+        public float Compensation { get; set; }
 
         /// <summary>
         /// 是否把当前条件加入运行参数表，便于在单图调试时快速修改上下限。
@@ -917,6 +923,97 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
             }
 
             throw new Exception($"条件“{condition.Name}”引用的上游节点已不存在或未连到当前节点！");
+        }
+
+        /// <summary>判断条件的真实订阅来源是否为四则运算节点，同时兼容组合模块映射。</summary>
+        /// <param name="currentNode">当前多条件节点。</param>
+        /// <param name="condition">待判断条件。</param>
+        /// <returns>真实来源为四则运算节点时返回true。</returns>
+        internal static bool IsArithmeticConditionSource(NodeBase currentNode, MultiConditionItem condition)
+        {
+            return TryResolveArithmeticConditionSource(currentNode, condition, out _, out _);
+        }
+
+        /// <summary>解析条件实际订阅的四则运算节点和属性路径，同时兼容组合模块映射。</summary>
+        /// <param name="currentNode">当前多条件节点。</param>
+        /// <param name="condition">待解析条件。</param>
+        /// <param name="arithmeticNode">解析到的四则运算节点。</param>
+        /// <param name="resolvedPath">四则运算节点上的真实订阅路径。</param>
+        /// <returns>成功定位四则运算来源时返回true。</returns>
+        internal static bool TryResolveArithmeticConditionSource(
+            NodeBase currentNode,
+            MultiConditionItem condition,
+            out NodeArithmeticOperation arithmeticNode,
+            out string resolvedPath)
+        {
+            arithmeticNode = null;
+            resolvedPath = string.Empty;
+            if (currentNode == null || currentNode.Process == null || condition == null)
+                return false;
+
+            try
+            {
+                NodeBase sourceNode = FindSourceNode(currentNode, condition);
+                NodeBase resolvedSource = CompositeSubscriptionResolver.Resolve(
+                    sourceNode,
+                    condition.PropertyPath,
+                    out resolvedPath);
+                arithmeticNode = (resolvedSource ?? sourceNode) as NodeArithmeticOperation;
+                return arithmeticNode != null;
+            }
+            catch (Exception)
+            {
+                // 界面构建期遇到断线或旧配置时保持只读，运行期由原有诊断链路报出具体错误。
+                return false;
+            }
+        }
+
+        /// <summary>读取条件所引用四则运算输出变量的统一补偿值。</summary>
+        internal static float GetArithmeticOutputCompensation(NodeBase currentNode, MultiConditionItem condition)
+        {
+            if (!TryResolveArithmeticConditionSource(currentNode, condition, out NodeArithmeticOperation node, out string path))
+                return 0F;
+
+            NodeParamArithmeticOperation param = node.ParamForm == null
+                ? null
+                : node.ParamForm.Params as NodeParamArithmeticOperation;
+            string variableName = NodeArithmeticOperation.ResolveOutputVariableName(param, path);
+            if (param == null || string.IsNullOrWhiteSpace(variableName))
+                return 0F;
+
+            bool hasOutputCompensation = param.OutputCompensations != null &&
+                param.OutputCompensations.Keys.Any(key =>
+                    string.Equals(key, variableName, StringComparison.OrdinalIgnoreCase));
+            if (!hasOutputCompensation && condition.Compensation != 0F)
+            {
+                // 兼容上一版把补偿保存在多条件项中的方案，首次加载时迁移到统一输出变量。
+                SetArithmeticOutputCompensation(currentNode, condition, condition.Compensation);
+            }
+
+            return NodeArithmeticOperation.GetOutputCompensation(param, variableName);
+        }
+
+        /// <summary>设置条件所引用四则运算输出变量的统一补偿值。</summary>
+        internal static bool SetArithmeticOutputCompensation(NodeBase currentNode, MultiConditionItem condition, float compensation)
+        {
+            if (float.IsNaN(compensation) || float.IsInfinity(compensation))
+                throw new InvalidOperationException("四则运算补偿值必须是有限数字。");
+            if (!TryResolveArithmeticConditionSource(currentNode, condition, out NodeArithmeticOperation node, out string path))
+                return false;
+
+            NodeParamArithmeticOperation param = node.ParamForm == null
+                ? null
+                : node.ParamForm.Params as NodeParamArithmeticOperation;
+            string variableName = NodeArithmeticOperation.ResolveOutputVariableName(param, path);
+            if (param == null || string.IsNullOrWhiteSpace(variableName))
+                return false;
+
+            if (param.OutputCompensations == null)
+                param.OutputCompensations = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+            param.OutputCompensations[variableName] = compensation;
+            node.ParamForm.Params = param;
+
+            return true;
         }
 
         private static bool CompareCondition(object actualValue, MultiConditionItem condition)

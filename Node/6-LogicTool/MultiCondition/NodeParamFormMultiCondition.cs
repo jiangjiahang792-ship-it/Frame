@@ -537,6 +537,11 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
             public string Value2 { get; set; }
 
             /// <summary>
+            /// 四则运算来源在手动调参中使用的补偿值。
+            /// </summary>
+            public float Compensation { get; set; }
+
+            /// <summary>
             /// 是否把当前条件加入单图运行参数表。
             /// </summary>
             public bool EnableRunParamAdjust { get; set; }
@@ -566,6 +571,7 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
                     Operator = NormalizeLoadedOperator(condition),
                     Value1 = condition.Value1,
                     Value2 = condition.Value2,
+                    Compensation = condition.Compensation,
                     EnableRunParamAdjust = condition.EnableRunParamAdjust,
                     IsManualTuningHidden = condition.IsManualTuningHidden,
                     Note = condition.Note,
@@ -635,6 +641,7 @@ namespace TDJS_Vision.Node._6_LogicTool.MultiCondition
                     Operator = Operator,
                     Value1 = Value1,
                     Value2 = Value2,
+                    Compensation = Compensation,
                     EnableRunParamAdjust = EnableRunParamAdjust,
                     IsManualTuningHidden = IsManualTuningHidden
                 };

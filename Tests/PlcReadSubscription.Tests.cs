@@ -51,7 +51,7 @@ internal static class PlcReadSubscriptionTests
                 Check(combo != null && combo.Items.Count == 3, "参数界面缺少字节顺序选项。");
                 Check(!combo.Enabled, "非字符串类型不应启用字节顺序。");
                 string[] orders = { "HighByteFirst", "LowByteFirst", "HighByteFirst" };
-                string[] expected = { "AB CD", "A  BDC", "AB CD" };
+                string[] expected = { " AB CD", "A  BDC", " AB CD" };
                 for (int i = 0; i < orders.Length; i++)
                 {
                     var param = new NodeParamPlcRead { Plc = plc, PlcName = plc.UserDefinedName, Address = "DM220", DataType = "String", Length = 3 };
@@ -65,19 +65,19 @@ internal static class PlcReadSubscriptionTests
                     source.ParamForm.Params = form.Params;
                     SynchronizationContext.SetSynchronizationContext(null);
                     source.Run(CancellationToken.None, false).GetAwaiter().GetResult();
-                    Check(Equals(((NodeResultPlcRead)source.Result).ReadResult.Data, expected[i]), "高低位读取或首尾空白处理错误：" + orders[i]);
+                    Check(Equals(((NodeResultPlcRead)source.Result).ReadResult.Data, expected[i]), "高低位读取或空格保留错误：" + orders[i]);
                     object value;
                     Check(DynamicResultVariableResolver.TryGetValue(source.Result, Outputs(source).Single().PropertyPath, out value) && Equals(value, expected[i]), "字节顺序未应用到订阅结果。");
                 }
                 // 读取同一连接后默认结果必须不变，节点选项不能改动共享设备状态。
                 Check(plc.ReadString("DM140", 2).Content == "ABCD", "节点字节顺序污染了共享设备默认读取。");
-                // 奇数字符串最后半字及定长缓冲区允许零填充，但正文中的空字符不能吞掉后续内容。
+                // 奇数字符串最后半字及定长缓冲区允许零填充，首个NUL表示字符串终止。
                 short[][] paddedWords = {
                     new short[] { 0x4100, 0 }, new short[] { 0x0041, 0 },
                     new short[] { 0x4100, 0x4200 }, new short[] { 0x0041, 0x0042 },
                     new short[] { 0, 0 }
                 };
-                string[] paddedExpected = { "A", "A", "A\0B", "A\0B", "" };
+                string[] paddedExpected = { "A", "A", "A", "A", "" };
                 for (int i = 0; i < paddedWords.Length; i++)
                 {
                     Check(server.Write("DM240", paddedWords[i]).IsSuccess, "初始化零填充样例失败。");
@@ -202,16 +202,16 @@ internal static class PlcReadSubscriptionTests
                     condition.Run(CancellationToken.None, false).GetAwaiter().GetResult();
                     Check(((NodeResultMultiCondition)condition.Result).ConditionResult, "多条件实际比较失败：" + types[i].Name);
                 }
-                // 字符串应仅清理边界空白，不能改变中间空格或前导零；使用偶数字节避免协议补齐干扰。
+                // 字符串应完整保留边界及正文空白和前导零；使用偶数字节避免协议补齐干扰。
                 string[] rawStrings = { "  AB  CD  ", "  0012  ", "        ", "AB  CD", " A B  ", "\tAB CD\r\n" };
-                string[] trimmedStrings = { "AB  CD", "0012", "", "AB  CD", "A B", "AB CD" };
+                string[] expectedStrings = { "  AB  CD  ", "  0012  ", "        ", "AB  CD", " A B  ", "\tAB CD\r\n" };
                 for (int i = 0; i < rawStrings.Length; i++)
                 {
                     Check(plc.WriteString("DM200", rawStrings[i]).IsSuccess, "字符串空白样例写入失败。");
                     source.ParamForm.Params = new NodeParamPlcRead { Plc = plc, Address = "DM200", DataType = "String", Length = (ushort)(rawStrings[i].Length / 2) };
                     source.Run(CancellationToken.None, false).GetAwaiter().GetResult();
-                    Check(Equals(((NodeResultPlcRead)source.Result).ReadResult.Data, trimmedStrings[i]), "PLC字符串首尾空白处理错误，样例：" + i);
-                    Check(DynamicResultVariableResolver.TryGetValue(source.Result, Outputs(source).Single().PropertyPath, out value) && Equals(value, trimmedStrings[i]),
+                    Check(Equals(((NodeResultPlcRead)source.Result).ReadResult.Data, expectedStrings[i]), "PLC字符串空白字符保留错误，样例：" + i);
+                    Check(DynamicResultVariableResolver.TryGetValue(source.Result, Outputs(source).Single().PropertyPath, out value) && Equals(value, expectedStrings[i]),
                         "动态字符串订阅与处理后的读取结果不一致，样例：" + i);
                 }
                 VerifyStringByteOrder(source, plc, server);

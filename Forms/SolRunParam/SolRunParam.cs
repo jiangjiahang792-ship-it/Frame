@@ -625,6 +625,7 @@ namespace TDJS_Vision.Forms.SolRunParam
                     SourceNode = node,
                     SourceIndex = index,
                     DisplayName = GetMultiConditionDisplayName(node, condition, index),
+                    CanEditCompensation = MultiConditionEvaluator.IsArithmeticConditionSource(node, condition),
                     HasExplicitJudgment = details != null && index >= 0 && index < details.Count && details[index] != null,
                     ExplicitJudgmentOk = details != null && index >= 0 && index < details.Count &&
                         details[index] != null && details[index].IsMatched,
@@ -635,6 +636,9 @@ namespace TDJS_Vision.Forms.SolRunParam
                         MinValue = GetRunParamMinValue(condition),
                         CurValue = GetRunParamCurrentValue(details, index),
                         MaxValue = GetRunParamMaxValue(condition),
+                        Compensation = MultiConditionEvaluator.IsArithmeticConditionSource(node, condition)
+                            ? MultiConditionEvaluator.GetArithmeticOutputCompensation(node, condition)
+                            : condition.Compensation,
                         IsCountItem = false,
                         IsManualTuningHidden = condition.IsManualTuningHidden
                     }
@@ -1222,6 +1226,11 @@ namespace TDJS_Vision.Forms.SolRunParam
                     continue;
 
                 condition.Enabled = item.Info.Enable;
+                if (item.CanEditCompensation)
+                {
+                    condition.Compensation = item.Info.Compensation;
+                    MultiConditionEvaluator.SetArithmeticOutputCompensation(node, condition, item.Info.Compensation);
+                }
                 if (UserPermissionContext.CurrentRole == UserRole.Manufacturer)
                     condition.IsManualTuningHidden = item.Info.IsManualTuningHidden;
                 ApplyRunParamValueToCondition(condition, item.Info);

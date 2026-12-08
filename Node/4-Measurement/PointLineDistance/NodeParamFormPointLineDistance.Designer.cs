@@ -51,6 +51,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
             this.groupBoxRunParams = new System.Windows.Forms.GroupBox();
             this.labelMeasureMode = new System.Windows.Forms.Label();
             this.comboBoxMeasureMode = new System.Windows.Forms.ComboBox();
+            this.labelDistanceDirection = new System.Windows.Forms.Label();
+            this.comboBoxDistanceDirection = new System.Windows.Forms.ComboBox();
             this.labelCaliperWidth = new System.Windows.Forms.Label();
             this.textBoxCaliperWidth = new System.Windows.Forms.TextBox();
             this.labelCaliperHeight = new System.Windows.Forms.Label();
@@ -437,6 +439,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
             // 
             this.groupBoxRunParams.Controls.Add(this.labelMeasureMode);
             this.groupBoxRunParams.Controls.Add(this.comboBoxMeasureMode);
+            this.groupBoxRunParams.Controls.Add(this.labelDistanceDirection);
+            this.groupBoxRunParams.Controls.Add(this.comboBoxDistanceDirection);
             this.groupBoxRunParams.Controls.Add(this.labelCaliperWidth);
             this.groupBoxRunParams.Controls.Add(this.textBoxCaliperWidth);
             this.groupBoxRunParams.Controls.Add(this.labelCaliperHeight);
@@ -484,7 +488,25 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
             this.comboBoxMeasureMode.Name = "comboBoxMeasureMode";
             this.comboBoxMeasureMode.Size = new System.Drawing.Size(108, 26);
             this.comboBoxMeasureMode.TabIndex = 1;
-            // 
+            //
+            // labelDistanceDirection
+            //
+            this.labelDistanceDirection.AutoSize = true;
+            this.labelDistanceDirection.Location = new System.Drawing.Point(227, 275);
+            this.labelDistanceDirection.Name = "labelDistanceDirection";
+            this.labelDistanceDirection.Size = new System.Drawing.Size(80, 18);
+            this.labelDistanceDirection.TabIndex = 22;
+            this.labelDistanceDirection.Text = "距离方向";
+            //
+            // comboBoxDistanceDirection
+            //
+            this.comboBoxDistanceDirection.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBoxDistanceDirection.FormattingEnabled = true;
+            this.comboBoxDistanceDirection.Location = new System.Drawing.Point(310, 270);
+            this.comboBoxDistanceDirection.Name = "comboBoxDistanceDirection";
+            this.comboBoxDistanceDirection.Size = new System.Drawing.Size(78, 26);
+            this.comboBoxDistanceDirection.TabIndex = 23;
+            //
             // labelCaliperWidth
             // 
             this.labelCaliperWidth.AutoSize = true;
@@ -816,6 +838,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
         private System.Windows.Forms.GroupBox groupBoxRunParams;
         private System.Windows.Forms.Label labelMeasureMode;
         private System.Windows.Forms.ComboBox comboBoxMeasureMode;
+        private System.Windows.Forms.Label labelDistanceDirection;
+        private System.Windows.Forms.ComboBox comboBoxDistanceDirection;
         private System.Windows.Forms.Label labelCaliperWidth;
         private System.Windows.Forms.TextBox textBoxCaliperWidth;
         private System.Windows.Forms.Label labelCaliperHeight;

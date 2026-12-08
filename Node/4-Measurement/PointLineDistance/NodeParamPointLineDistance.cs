@@ -68,6 +68,11 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
         public GeometryMeasureMode MeasureMode { get; set; } = GeometryMeasureMode.SubPixel;
 
         /// <summary>
+        /// 点到无限直线的轴向测量方向；历史方案缺少该字段时默认为 X 方向。
+        /// </summary>
+        public PointLineDistanceDirection DistanceDirection { get; set; } = PointLineDistanceDirection.X;
+
+        /// <summary>
         /// 本地绘制点的基准圆心 X。
         /// </summary>
         public float PointCenterX { get; set; } = 240;

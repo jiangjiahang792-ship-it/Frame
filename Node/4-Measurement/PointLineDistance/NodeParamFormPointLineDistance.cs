@@ -210,6 +210,7 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                 checkBoxUsePositionCorrection.Checked = param.UsePositionCorrection;
                 nodeSubscriptionPositionCorrection.SetText(param.CorrectionText1, param.CorrectionText2);
                 SelectComboValue(comboBoxMeasureMode, param.MeasureMode);
+                SelectComboValue(comboBoxDistanceDirection, param.DistanceDirection);
                 textBoxPointCenterX.Text = param.PointCenterX.ToString();
                 textBoxPointCenterY.Text = param.PointCenterY.ToString();
                 textBoxPointRadius.Text = param.PointRadius.ToString();
@@ -334,7 +335,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                     targetPoint,
                     line.Start,
                     line.End,
-                    param.MeasureMode);
+                    param.MeasureMode,
+                    param.DistanceDirection);
                 result.Success = true;
             }
             catch (Exception ex)
@@ -397,7 +399,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                     targetPoint,
                     line.Start,
                     line.End,
-                    param.MeasureMode);
+                    param.MeasureMode,
+                    param.DistanceDirection);
             }
             catch (Exception ex)
             {
@@ -424,6 +427,10 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
             AddComboItem(comboBoxMeasureMode, GeometryMeasureMode.SubPixel, "亚像素");
             AddComboItem(comboBoxMeasureMode, GeometryMeasureMode.Pixel, "像素");
             SelectComboValue(comboBoxMeasureMode, GeometryMeasureMode.SubPixel);
+
+            AddComboItem(comboBoxDistanceDirection, PointLineDistanceDirection.X, "X方向");
+            AddComboItem(comboBoxDistanceDirection, PointLineDistanceDirection.Y, "Y方向");
+            SelectComboValue(comboBoxDistanceDirection, PointLineDistanceDirection.X);
 
             AddComboItem(comboBoxPolarity, CaliperEdgePolarity.Both, "任意边缘");
             AddComboItem(comboBoxPolarity, CaliperEdgePolarity.DarkToLight, "暗到亮");
@@ -891,6 +898,7 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                 CorrectionText1 = param.CorrectionText1,
                 CorrectionText2 = param.CorrectionText2,
                 MeasureMode = param.MeasureMode,
+                DistanceDirection = param.DistanceDirection,
                 PointCenterX = point.X,
                 PointCenterY = point.Y,
                 PointRadius = (float)(param.PointRadius * scale),
@@ -1042,6 +1050,7 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                     CorrectionText1 = nodeSubscriptionPositionCorrection.GetText1(),
                     CorrectionText2 = nodeSubscriptionPositionCorrection.GetText2(),
                     MeasureMode = GetComboValue<GeometryMeasureMode>(comboBoxMeasureMode),
+                    DistanceDirection = GetComboValue<PointLineDistanceDirection>(comboBoxDistanceDirection),
                     PointCenterX = ParseFloat(textBoxPointCenterX, "点X"),
                     PointCenterY = ParseFloat(textBoxPointCenterY, "点Y"),
                     PointRadius = ParseFloat(textBoxPointRadius, "点半径"),

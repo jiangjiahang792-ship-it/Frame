@@ -156,8 +156,8 @@ namespace TDJS_Vision.Node._4_Measurement.PointLineDistance
                 result.Circles.Add(new ColorCircle(distance.FootPoint, 4, Color.Orange));
                 result.Lines.Add(new ColorLine(distance.LineStart, distance.LineEnd, Color.DeepSkyBlue));
                 result.Lines.Add(new ColorLine(distance.TargetPoint, distance.FootPoint, Color.Orange));
-                result.Texts.Add(new ColorText($"点到线距离：{distance.Distance:F3}px", Color.Lime));
-                result.Texts.Add(new ColorText($"垂足=({distance.FootPoint.X:F3},{distance.FootPoint.Y:F3})", Color.Orange));
+                result.Texts.Add(new ColorText($"点到线{distance.Direction}方向距离：{distance.Distance:F3}px", Color.Lime));
+                result.Texts.Add(new ColorText($"交点=({distance.FootPoint.X:F3},{distance.FootPoint.Y:F3})", Color.Orange));
             }
             else
             {

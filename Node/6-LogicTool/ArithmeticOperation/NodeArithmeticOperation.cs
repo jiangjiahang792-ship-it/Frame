@@ -52,7 +52,7 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
                 base.CheckTokenCancel(token);
 
                 ArithmeticOperationMeasureResult measureResult = ArithmeticOperationAlgorithm.Execute(this, param);
-                NodeResultArithmeticOperation nodeResult = BuildResult(measureResult, param.DecimalPlaces);
+                NodeResultArithmeticOperation nodeResult = BuildResult(measureResult, param);
                 int time = SetRunResult(startTime, NodeStatus.Successful);
                 nodeResult.RunTime = time;
                 Result = nodeResult;
@@ -84,29 +84,41 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
         /// </summary>
         internal static NodeResultArithmeticOperation BuildResult(
             ArithmeticOperationMeasureResult measureResult,
-            int decimalPlaces)
+            NodeParamArithmeticOperation param)
         {
             if (measureResult == null)
                 return BuildFailureResult("计算结果为空。");
 
-            double? value = measureResult.Success
-                ? (double?)RoundOutputNumber(measureResult.Value)
-                : null;
-            Dictionary<string, double> variables = RoundOutputVariables(measureResult.Variables);
+            Dictionary<string, double> variables = RoundOutputVariables(measureResult.Variables, param);
+            double? value = null;
+            if (measureResult.Success)
+            {
+                if (!string.IsNullOrWhiteSpace(measureResult.DefaultVariableName) &&
+                    variables.TryGetValue(measureResult.DefaultVariableName, out double defaultValue))
+                {
+                    value = defaultValue;
+                }
+                else
+                {
+                    value = RoundOutputNumber(measureResult.Value);
+                }
+            }
 
             return new NodeResultArithmeticOperation
             {
                 IsOk = measureResult.Success,
                 JudgeOk = measureResult.Success,
                 Value = value,
-                ValueText = measureResult.ValueText,
+                ValueText = value.HasValue
+                    ? ArithmeticOperationAlgorithm.FormatNumber(value.Value, NodeParamArithmeticOperation.OutputDecimalPlaces)
+                    : measureResult.ValueText,
                 ExpressionText = measureResult.ExpressionText,
                 OperandCount = measureResult.OperandCount,
                 OperationCount = measureResult.OperationCount,
                 DefaultVariableName = measureResult.DefaultVariableName,
                 Message = measureResult.Message,
                 Variables = variables,
-                VariablesText = BuildVariablesText(variables, decimalPlaces)
+                VariablesText = BuildVariablesText(variables, NodeParamArithmeticOperation.OutputDecimalPlaces)
             };
         }
 
@@ -178,16 +190,62 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
         /// <summary>
         /// 将四则运算动态变量表统一舍入到三位小数，保证下游订阅值和显示文本一致。
         /// </summary>
-        private static Dictionary<string, double> RoundOutputVariables(Dictionary<string, double> variables)
+        private static Dictionary<string, double> RoundOutputVariables(
+            Dictionary<string, double> variables,
+            NodeParamArithmeticOperation param)
         {
             var roundedVariables = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             if (variables == null)
                 return roundedVariables;
 
             foreach (KeyValuePair<string, double> pair in variables)
-                roundedVariables[pair.Key] = RoundOutputNumber(pair.Value);
+            {
+                float compensation = GetOutputCompensation(param, pair.Key);
+                double compensatedValue = pair.Value + compensation;
+                if (double.IsNaN(compensatedValue) || double.IsInfinity(compensatedValue))
+                    throw new InvalidOperationException("四则运算变量“" + pair.Key + "”的补偿结果必须是有限数字。");
+
+                roundedVariables[pair.Key] = RoundOutputNumber(compensatedValue);
+            }
 
             return roundedVariables;
+        }
+
+        /// <summary>读取指定输出变量的统一补偿值。</summary>
+        /// <param name="param">四则运算参数。</param>
+        /// <param name="variableName">输出变量名。</param>
+        /// <returns>补偿值；未配置时返回0。</returns>
+        internal static float GetOutputCompensation(NodeParamArithmeticOperation param, string variableName)
+        {
+            if (param == null || param.OutputCompensations == null || string.IsNullOrWhiteSpace(variableName))
+                return 0F;
+
+            foreach (KeyValuePair<string, float> pair in param.OutputCompensations)
+            {
+                if (!string.Equals(pair.Key, variableName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (float.IsNaN(pair.Value) || float.IsInfinity(pair.Value))
+                    throw new InvalidOperationException("四则运算变量“" + variableName + "”的补偿值必须是有限数字。");
+                return pair.Value;
+            }
+
+            return 0F;
+        }
+
+        /// <summary>根据订阅路径解析实际输出变量名。</summary>
+        /// <param name="param">四则运算参数。</param>
+        /// <param name="propertyPath">订阅属性路径。</param>
+        /// <returns>输出变量名；无法定位时返回空字符串。</returns>
+        internal static string ResolveOutputVariableName(NodeParamArithmeticOperation param, string propertyPath)
+        {
+            if (DynamicResultVariableResolver.IsDynamicVariablePath(propertyPath))
+                return DynamicResultVariableResolver.ExtractVariableName(propertyPath);
+
+            if (param == null || param.Rows == null)
+                return string.Empty;
+
+            ArithmeticOperationRow row = param.Rows.LastOrDefault(item => item != null && item.Enabled);
+            return row == null ? string.Empty : (row.OutputVariableName ?? row.ResultVariableName ?? string.Empty).Trim();
         }
     }
 }

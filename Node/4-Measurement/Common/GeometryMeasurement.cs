@@ -28,6 +28,22 @@ namespace TDJS_Vision.Node._4_Measurement.Common
         EndPoint
     }
 
+    /// <summary>
+    /// 点到无限直线的轴向距离测量方向。
+    /// </summary>
+    public enum PointLineDistanceDirection
+    {
+        /// <summary>
+        /// 沿 X 轴方向求目标点到无限直线的交点和距离。
+        /// </summary>
+        X,
+
+        /// <summary>
+        /// 沿 Y 轴方向求目标点到无限直线的交点和距离。
+        /// </summary>
+        Y
+    }
+
     public class MeasuredLine
     {
         public PointF Start { get; set; }
@@ -53,9 +69,14 @@ namespace TDJS_Vision.Node._4_Measurement.Common
     public class PointLineDistanceResult
     {
         /// <summary>
-        /// 点到无限直线的垂直距离。
+        /// 点沿选定坐标轴方向到无限直线的距离。
         /// </summary>
         public double Distance { get; set; }
+
+        /// <summary>
+        /// 本次距离的坐标轴测量方向。
+        /// </summary>
+        public PointLineDistanceDirection Direction { get; set; }
 
         /// <summary>
         /// 参与计算的目标点。
@@ -73,7 +94,7 @@ namespace TDJS_Vision.Node._4_Measurement.Common
         public PointF LineEnd { get; set; }
 
         /// <summary>
-        /// 目标点投影到无限直线上的垂足。
+        /// 从目标点沿选定坐标轴方向与无限直线的交点。
         /// </summary>
         public PointF FootPoint { get; set; }
     }
@@ -141,13 +162,14 @@ namespace TDJS_Vision.Node._4_Measurement.Common
         }
 
         /// <summary>
-        /// 计算点到无限直线的垂直距离。
+        /// 计算点沿指定坐标轴方向到无限直线的距离。
         /// </summary>
         public static PointLineDistanceResult CalculatePointLineDistance(
             PointF targetPoint,
             PointF lineStart,
             PointF lineEnd,
-            GeometryMeasureMode mode)
+            GeometryMeasureMode mode,
+            PointLineDistanceDirection direction = PointLineDistanceDirection.X)
         {
             PointF usedPoint = ApplyMode(targetPoint, mode);
             PointF usedStart = ApplyMode(lineStart, mode);
@@ -158,11 +180,47 @@ namespace TDJS_Vision.Node._4_Measurement.Common
             if (lengthSq < 1e-12)
                 throw new ArgumentException("直线起点和终点不能重合。");
 
-            double t = ((usedPoint.X - usedStart.X) * dx + (usedPoint.Y - usedStart.Y) * dy) / lengthSq;
-            PointF foot = new PointF((float)(usedStart.X + t * dx), (float)(usedStart.Y + t * dy));
+            PointF foot;
+            double distance;
+            if (direction == PointLineDistanceDirection.X)
+            {
+                if (Math.Abs(dy) < 1e-8)
+                {
+                    if (Math.Abs(usedPoint.Y - usedStart.Y) >= 1e-6)
+                        throw new ArgumentException("目标直线与X测量方向平行，无法求交点。");
+
+                    foot = usedPoint;
+                    distance = 0;
+                }
+                else
+                {
+                    double t = (usedPoint.Y - usedStart.Y) / dy;
+                    foot = new PointF((float)(usedStart.X + t * dx), usedPoint.Y);
+                    distance = Math.Abs(usedPoint.X - foot.X);
+                }
+            }
+            else
+            {
+                if (Math.Abs(dx) < 1e-8)
+                {
+                    if (Math.Abs(usedPoint.X - usedStart.X) >= 1e-6)
+                        throw new ArgumentException("目标直线与Y测量方向平行，无法求交点。");
+
+                    foot = usedPoint;
+                    distance = 0;
+                }
+                else
+                {
+                    double t = (usedPoint.X - usedStart.X) / dx;
+                    foot = new PointF(usedPoint.X, (float)(usedStart.Y + t * dy));
+                    distance = Math.Abs(usedPoint.Y - foot.Y);
+                }
+            }
+
             return new PointLineDistanceResult
             {
-                Distance = Distance(usedPoint, foot),
+                Distance = distance,
+                Direction = direction,
                 TargetPoint = usedPoint,
                 LineStart = usedStart,
                 LineEnd = usedEnd,

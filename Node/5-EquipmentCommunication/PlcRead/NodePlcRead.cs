@@ -11,17 +11,15 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.PlcRead
     /// <summary>读取 PLC 数据，并按当前配置公开可订阅的单值结果。</summary>
     public class NodePlcRead : NodeBase, IDynamicResultVariableProvider, IDynamicResultVariableTypeProvider
     {
-        /// <summary>基恩士字符串遇到空白或空字符终止符时截断；其它品牌沿用去除首尾空白的行为。</summary>
+        /// <summary>保留PLC字符串中的全部空格与空白字符，仅按协议空字符终止符截断。</summary>
         internal static string NormalizeReadString(string value, TDJS_Vision.Device.DeviceBrand brand)
         {
-            string trimmed = value?.Trim();
-            if (brand != TDJS_Vision.Device.DeviceBrand.Keyence || string.IsNullOrEmpty(trimmed))
-                return trimmed;
+            if (value == null)
+                return null;
 
-            // 单次扫描且不创建拆分数组；空白分隔字段，空字符终止字符串，避免拼入PLC缓冲区残留内容。
-            for (int index = 0; index < trimmed.Length; index++)
-                if (trimmed[index] == '\0' || char.IsWhiteSpace(trimmed[index])) return trimmed.Substring(0, index);
-            return trimmed;
+            // ASCII空格是有效业务字符；只有NUL才表示PLC定长缓冲区的字符串结束位置。
+            int terminatorIndex = value.IndexOf('\0');
+            return terminatorIndex < 0 ? value : value.Substring(0, terminatorIndex);
         }
 
         /// <summary>初始化 PLC 读取节点和参数界面。</summary>
@@ -181,7 +179,7 @@ namespace TDJS_Vision.Node._5_EquipmentCommunication.PlcRead
                         {
                             var result = await param.Plc.ReadStringAsync(param.Address, param.Length, param.StringByteOrder);
                             if (!result.IsSuccess) throw new Exception("读取失败！");
-                            // 统一清理PLC字符串的首尾空白，保留中间空格和前导零，所有下游订阅共用处理结果。
+                            // 保留所有空格与空白字符，仅移除NUL终止符后的PLC缓冲区内容，供所有下游订阅共用。
                             res.ReadResult = new PlcReadResult(NormalizeReadString(result.Content, param.Plc.Brand), type, param.Address);
                         }
                     }

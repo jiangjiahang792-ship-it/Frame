@@ -255,7 +255,7 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
             {
                 NodeParamArithmeticOperation param = BuildParamFromForm();
                 ArithmeticOperationMeasureResult measureResult = ExecuteMeasure(param);
-                NodeResultArithmeticOperation result = NodeArithmeticOperation.BuildResult(measureResult, param.DecimalPlaces);
+                NodeResultArithmeticOperation result = NodeArithmeticOperation.BuildResult(measureResult, param);
                 UpdateRuntimeStatus(result);
             }
             catch (Exception ex)
@@ -370,10 +370,16 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
         {
             EndGridEdit();
 
+            NodeParamArithmeticOperation existingParam = Params as NodeParamArithmeticOperation;
+
             var param = new NodeParamArithmeticOperation
             {
                 DecimalPlaces = NodeParamArithmeticOperation.OutputDecimalPlaces,
-                Rows = new List<ArithmeticOperationRow>()
+                Rows = new List<ArithmeticOperationRow>(),
+                // 补偿由手动调参维护；打开四则运算参数窗体再保存时必须原样保留。
+                OutputCompensations = existingParam == null || existingParam.OutputCompensations == null
+                    ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, float>(existingParam.OutputCompensations, StringComparer.OrdinalIgnoreCase)
             };
 
             foreach (ArithmeticRowViewModel viewModel in _rows)

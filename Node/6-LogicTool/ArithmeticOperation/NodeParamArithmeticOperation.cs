@@ -21,6 +21,12 @@ namespace TDJS_Vision.Node._6_LogicTool.ArithmeticOperation
         /// 输出文本保留的小数位数，保留字段用于旧配置兼容，运行时固定使用三位。
         /// </summary>
         public int DecimalPlaces { get; set; } = OutputDecimalPlaces;
+
+        /// <summary>
+        /// 各输出变量统一对外发布前叠加的补偿值；键为输出变量名，历史方案默认为空。
+        /// </summary>
+        public Dictionary<string, float> OutputCompensations { get; set; } =
+            new Dictionary<string, float>(System.StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
