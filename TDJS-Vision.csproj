@@ -629,6 +629,7 @@
       <DependentUpon>NodeParamFormPositionCorrection.cs</DependentUpon>
     </Compile>
     <Compile Include="Node\4-Measurement\PositionCorrection\NodeParamPositionCorrection.cs" />
+    <Compile Include="Node\4-Measurement\PositionCorrection\TemplateBaselineCalibrator.cs" />
     <Compile Include="Node\4-Measurement\PositionCorrection\NodePositionCorrection.cs">
       <SubType>UserControl</SubType>
     </Compile>

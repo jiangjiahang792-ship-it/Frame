@@ -70,6 +70,7 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
                 if (parameters.OutputRegionMode == ColorOutputRegionMode.Max) candidates = candidates.Take(1).ToList();
                 else if (parameters.OutputRegionMode != ColorOutputRegionMode.All) throw new ArgumentException("输出模式仅支持最大或全部。");
                 var result = new NodeResultCombinationColor { IsOk = true, JudgeOk = true, Count = candidates.Count };
+                var circlePoints = new List<OpenCvSharp.Point>();
                 result.Result.IsAllOk = true;
                 foreach (int id in candidates)
                 {
@@ -82,8 +83,11 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
                         Cv2.InRange(localLabels, Scalar.All(id), Scalar.All(id), component);
                         Cv2.BitwiseOr(localSelected, component, localSelected);
                         Cv2.FindContours(component, out OpenCvSharp.Point[][] contours, out HierarchyIndex[] hierarchy,
-                            RetrievalModes.External, ContourApproximationModes.ApproxSimple);
+                            RetrievalModes.External, ContourApproximationModes.ApproxNone);
                         var points = contours.SelectMany(c => c).ToArray();
+                        // 使用完整外轮廓，避免直边被简化为少量角点后改变拟合权重；不把区域中心当成圆周点。
+                        foreach (OpenCvSharp.Point point in points)
+                            circlePoints.Add(new OpenCvSharp.Point(point.X + bounds.X, point.Y + bounds.Y));
                         var rectangle = Cv2.MinAreaRect(points);
                         rectangle.Center = new Point2f(rectangle.Center.X + bounds.X, rectangle.Center.Y + bounds.Y);
                         double area = stats.At<int>(id, (int)ConnectedComponentsTypes.Area);
@@ -97,6 +101,14 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
                 }
                 result.Height = result.Lengths.FirstOrDefault();
                 result.Width = result.Widths.FirstOrDefault();
+                if (TryFitCircle(circlePoints, out double centerX, out double centerY, out double radius))
+                {
+                    result.CenterX = centerX;
+                    result.CenterY = centerY;
+                    result.CircleRadius = radius;
+                    result.Result.Circles.Add(new ColorCircle(
+                        new CircleSegment(new Point2f((float)centerX, (float)centerY), (float)radius), Color.Cyan));
+                }
                 result.Result.Texts.Add(new ColorText($"区域个数：{result.Count} 总面积：{result.Area:F0} 像素²", Color.Lime)
                 { FontSize = 14, Position = DisplayTextPosition.TopLeft, Title = "组合颜色识别" });
                 var ownedMask = selected.Clone();
@@ -104,6 +116,59 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
                 result.OutputImage.DisplayResult = result.Result;
                 return result;
             }
+        }
+
+        /// <summary>
+        /// 对同一工件全部保留区域的外轮廓做代数最小二乘圆拟合。
+        /// 先中心化再求解二阶矩方程，避免大坐标抵消和按点数创建大型矩阵。
+        /// </summary>
+        /// <param name="points">输入图像坐标系中的完整外轮廓点。</param>
+        /// <param name="centerX">成功时返回圆心X，单位像素。</param>
+        /// <param name="centerY">成功时返回圆心Y，单位像素。</param>
+        /// <param name="radius">成功时返回正半径，单位像素。</param>
+        /// <returns>少于三个点、共线或结果非有限时返回false，不发布默认零点。</returns>
+        internal static bool TryFitCircle(IReadOnlyList<OpenCvSharp.Point> points,
+            out double centerX, out double centerY, out double radius)
+        {
+            centerX = centerY = radius = 0;
+            if (points == null || points.Count < 3) return false;
+
+            double meanX = 0, meanY = 0;
+            foreach (OpenCvSharp.Point point in points)
+            {
+                meanX += point.X;
+                meanY += point.Y;
+            }
+            meanX /= points.Count;
+            meanY /= points.Count;
+            double xx = 0, xy = 0, yy = 0, xr = 0, yr = 0;
+            foreach (OpenCvSharp.Point point in points)
+            {
+                double x = point.X - meanX, y = point.Y - meanY;
+                double squared = x * x + y * y;
+                xx += x * x;
+                xy += x * y;
+                yy += y * y;
+                xr += x * squared;
+                yr += y * squared;
+            }
+
+            double trace = xx + yy;
+            double determinant = xx * yy - xy * xy;
+            // 相对阈值与图像尺度无关，拒绝无法唯一确定圆心的共线及近共线数据。
+            if (trace <= 0 || determinant <= 1e-12 * trace * trace) return false;
+            double offsetX = (xr * yy - yr * xy) / (2 * determinant);
+            double offsetY = (yr * xx - xr * xy) / (2 * determinant);
+            double fittedX = meanX + offsetX, fittedY = meanY + offsetY;
+            double fittedRadius = Math.Sqrt(trace / points.Count + offsetX * offsetX + offsetY * offsetY);
+            // 绘制和测量下游使用float，发布前同时验证双精度结果和转换后的可表示范围。
+            if (double.IsNaN(fittedX) || double.IsNaN(fittedY) || double.IsNaN(fittedRadius) ||
+                Math.Abs(fittedX) > float.MaxValue || Math.Abs(fittedY) > float.MaxValue ||
+                fittedRadius <= 0 || fittedRadius > float.MaxValue) return false;
+            centerX = fittedX;
+            centerY = fittedY;
+            radius = fittedRadius;
+            return true;
         }
     }
 }

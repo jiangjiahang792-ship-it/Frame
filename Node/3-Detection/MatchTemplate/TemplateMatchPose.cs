@@ -35,6 +35,12 @@ namespace TDJS_Vision.Node._3_Detection.MatchTemplate
         public List<TemplateMatchPose> ReferencePoses { get; set; }
 
         /// <summary>
+        /// 自动补算模板沿用的原修正锚点；为空时兼容历史模板自身中心。
+        /// 只保存平坦位姿，保证固定尺寸ROI切换模板时仍使用同一旋转中心。
+        /// </summary>
+        public TemplateMatchPose CorrectionAnchor { get; set; }
+
+        /// <summary>
         /// 获取或设置目标中心的 X 坐标。
         /// </summary>
         public double CenterX { get; set; }
@@ -92,6 +98,7 @@ namespace TDJS_Vision.Node._3_Detection.MatchTemplate
                 TemplateRevision = TemplateRevision,
                 UniqueTemplateSize = UniqueTemplateSize,
                 ReferencePoses = ReferencePoses?.Select(pose => pose.Clone()).ToList(),
+                CorrectionAnchor = CorrectionAnchor?.Clone(),
                 CenterX = CenterX,
                 CenterY = CenterY,
                 Angle = Angle,

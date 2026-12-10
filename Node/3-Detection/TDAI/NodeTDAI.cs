@@ -286,7 +286,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             YFZ_More_Terminal_9Class.Parse(det_results, result_count, param, ref res);
                                             break;
                                         case ModelName.XM_Fakra模型:
-                                            XMSGParse.Parse(det_results, result_count, param, Process,ref res);
+                                            // 下游类别框必须复用业务过滤结果，避免重新发布已排除的屏蔽网和飞丝。
+                                            det_results = XMSGParse.Parse(det_results, result_count, param, Process,ref res);
                                             break;
                                         case ModelName.多端子模型:
                                             MultiTerminalParse.Parse(det_results, result_count, param, Process,ref res);

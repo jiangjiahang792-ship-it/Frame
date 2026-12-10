@@ -1,6 +1,10 @@
 param([string]$BuildDirectory = 'bin/x64/Release')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$nodeSource = Get-Content -LiteralPath (Join-Path $root 'Node/3-Detection/TDAI/NodeTDAI.cs') -Raw -Encoding UTF8
+if ($nodeSource -notmatch 'case ModelName\.XM_Fakra模型:\s*(?://[^\r\n]*\r?\n\s*)*det_results\s*=\s*XMSGParse\.Parse\(') {
+    throw 'XM_Fakra运行入口必须把解析后的过滤集合传递给下游类别订阅。'
+}
 $build = Join-Path $root $BuildDirectory
 $compiler = 'C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/Roslyn/csc.exe'
 $references = @('机器视觉AI检测系统V1.0.exe', 'Newtonsoft.Json.dll', 'OpenCvSharp.dll', 'SunnyUI.dll') |

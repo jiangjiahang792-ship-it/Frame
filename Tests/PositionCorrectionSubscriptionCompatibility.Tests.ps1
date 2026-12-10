@@ -33,6 +33,12 @@ $filterSource = Get-Content -LiteralPath $filterPath -Raw -Encoding UTF8
 $contractsSource = Get-Content -LiteralPath $contractsPath -Raw -Encoding UTF8
 $compatibilitySource = Get-Content -LiteralPath $compatibilityPath -Raw -Encoding UTF8
 $fixtureSource = @'
+namespace TDJS_Vision.Node._4_Measurement.Common
+{
+    /// <summary>独立订阅类型测试仅需标记身份，不加载测量执行器及图像运行库。</summary>
+    public interface IMultiTargetMeasurementItem { }
+}
+
 namespace TDJS_Vision.Tests
 {
     using System.Collections.Generic;

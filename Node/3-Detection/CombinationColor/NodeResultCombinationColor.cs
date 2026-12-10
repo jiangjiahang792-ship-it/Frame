@@ -32,6 +32,29 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
         /// <summary>筛选后区域个数。</summary>
         [SubscriptionOutput, DisplayName("区域个数")]
         public int Count { get; set; }
+
+        /// <summary>全部保留区域共同拟合的圆心X，输入图像像素坐标；无有效拟合时为空。</summary>
+        [SubscriptionOutput, DisplayName("拟合圆心X")]
+        public double? CenterX { get; set; }
+
+        /// <summary>全部保留区域共同拟合的圆心Y，输入图像像素坐标；无有效拟合时为空。</summary>
+        [SubscriptionOutput, DisplayName("拟合圆心Y")]
+        public double? CenterY { get; set; }
+
+        /// <summary>共同拟合圆的半径，单位像素；无区域或几何退化时为空。</summary>
+        [SubscriptionOutput, DisplayName("拟合圆半径")]
+        public double? CircleRadius { get; set; }
+
+        /// <summary>拟合圆是否有效，与面积检测的运行成功状态独立；结果发布后按只读使用。</summary>
+        [SubscriptionOutput, DisplayName("拟合圆有效")]
+        public bool HasFittedCircle => CenterX.HasValue && CenterY.HasValue && CircleRadius.HasValue;
+
+        /// <summary>供点类型端口直接订阅的拟合圆心，无有效拟合时为空。</summary>
+        [SubscriptionOutput(SubscriptionDataCategory.Point), DisplayName("拟合圆心")]
+        public System.Drawing.PointF? Center => HasFittedCircle
+            ? new System.Drawing.PointF((float)CenterX.Value, (float)CenterY.Value)
+            : (System.Drawing.PointF?)null;
+
         /// <summary>按面积降序输出各区域实际像素面积。</summary>
         [SubscriptionOutput, DisplayName("区域面积列表")]
         public System.Collections.Generic.List<double> Areas { get; set; } = new System.Collections.Generic.List<double>();

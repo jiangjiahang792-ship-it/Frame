@@ -52,12 +52,15 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
         }
 
         /// <summary>
-        /// AST合压端子结果解析
+        /// 厦门山高结果解析；先统一过滤业务目标，再执行测量、判定与自动学习。
         /// </summary>
-        /// <param name="results"></param>
-        /// <param name="resultCount"></param>
-        /// <param name="nodeResult"></param>
-        public static void Parse(List<DetResult> results, int resultCount, NodeParamTDAI param, Process process, ref NodeResultTDAI nodeResult)
+        /// <param name="results">原始检测框；不修改输入集合。</param>
+        /// <param name="resultCount">保留的兼容参数；实际数量以检测框集合为准。</param>
+        /// <param name="param">当前节点的模型标签、检测项和学习参数。</param>
+        /// <param name="process">接收本轮OK/NG计数的流程。</param>
+        /// <param name="nodeResult">接收测量、判定和显示结果的节点输出。</param>
+        /// <returns>实际参与业务解析的检测框，供下游类别订阅使用。</returns>
+        public static List<DetResult> Parse(List<DetResult> results, int resultCount, NodeParamTDAI param, Process process, ref NodeResultTDAI nodeResult)
         {
             // 当前使用的检测项配置
             var deteItems = Solution.Instance.DetectItemDic[param.CurDetectItemName];
@@ -71,6 +74,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
             int flyLineClassId = GetClassId(activeClassNames, "fly_line");
             int aluminumFoilClassId = GetClassId(activeClassNames, "aluminum_foil");
             int shieldingMeshClassId = GetClassId(activeClassNames, "shielding_mesh");
+
+            results = FilterBusinessResults(results, shieldingMeshClassId, flyLineClassId, rubberClassId);
 
             // 用来保存检测结果的检测项OK/NG、带颜色的框、带颜色的文本
             var detectResults = new Dictionary<string, List<SingleDetectResult>>();
@@ -403,9 +408,58 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Parse
                         _count = 0;
                         throw;
                     }
-                    return;
+                    return results;
                 }
             }
+            return results;
+        }
+
+        /// <summary>
+        /// 屏蔽网只保留最高分目标，飞丝只保留顶部高于参考胶皮顶部的目标。
+        /// 两次线性扫描保持原始顺序；同分取首个，缺少胶皮时不排除飞丝。
+        /// </summary>
+        /// <param name="results">原始目标集合，可为空；不会就地删除或修改目标。</param>
+        /// <param name="shieldingMeshClassId">屏蔽网类别编号，负数表示模型没有该标签。</param>
+        /// <param name="flyLineClassId">飞丝类别编号，负数表示模型没有该标签。</param>
+        /// <param name="rubberClassId">胶皮类别编号，负数表示模型没有该标签。</param>
+        /// <returns>统一用于测量、学习、绘制和类别订阅的新集合。</returns>
+        private static List<DetResult> FilterBusinessResults(List<DetResult> results,
+            int shieldingMeshClassId, int flyLineClassId, int rubberClassId)
+        {
+            if (results == null || results.Count == 0)
+                return new List<DetResult>();
+
+            int bestMeshIndex = -1;
+            int bestRubberIndex = -1;
+            for (int index = 0; index < results.Count; index++)
+            {
+                DetResult target = results[index];
+                if (shieldingMeshClassId >= 0 && target.ClassId == shieldingMeshClassId &&
+                    (bestMeshIndex < 0 || target.Score > results[bestMeshIndex].Score))
+                    bestMeshIndex = index;
+
+                // 多个胶皮时以最高分目标确定参考线，其他胶皮仍保留原有测量行为。
+                if (rubberClassId >= 0 && target.ClassId == rubberClassId &&
+                    (bestRubberIndex < 0 || target.Score > results[bestRubberIndex].Score))
+                    bestRubberIndex = index;
+            }
+
+            var filtered = new List<DetResult>(results.Count);
+            for (int index = 0; index < results.Count; index++)
+            {
+                DetResult target = results[index];
+                if (shieldingMeshClassId >= 0 && target.ClassId == shieldingMeshClassId && index != bestMeshIndex)
+                    continue;
+
+                // 图像Y向下递增；只比较胶皮左上角的Y，不额外限制飞丝的左右位置。
+                // 边界相等不属于“以上”；没有可靠参考目标时保留缺陷候选。
+                if (flyLineClassId >= 0 && target.ClassId == flyLineClassId && bestRubberIndex >= 0 &&
+                    target.Box.Top >= results[bestRubberIndex].Box.Top)
+                    continue;
+
+                filtered.Add(target);
+            }
+            return filtered;
         }
 
         /// <summary>按当前模型标签名称取得类别编号，缺失时返回-1以避免串用其它类别。</summary>

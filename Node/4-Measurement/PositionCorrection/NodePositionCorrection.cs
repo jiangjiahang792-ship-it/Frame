@@ -14,6 +14,9 @@ namespace TDJS_Vision.Node._4_Measurement.PositionCorrection
     /// </summary>
     public class NodePositionCorrection : NodeBase
     {
+        /// <summary>共享无状态标定策略；所有基准数据仍保存在各节点独立参数中。</summary>
+        internal static readonly ITemplateBaselineCalibrator BaselineCalibrator = new TemplateBaselineCalibrator();
+
         /// <summary>
         /// 初始化位置修正节点。
         /// </summary>
@@ -151,12 +154,13 @@ namespace TDJS_Vision.Node._4_Measurement.PositionCorrection
             var baselines = new[] { baseline }.Concat(baseline.ReferencePoses ?? new List<TemplateMatchPose>());
             foreach (var reference in baselines.Where(pose => pose != null && pose.IsValid))
             {
-                var matched = currentPoses.FirstOrDefault(pose => pose.TemplateId == reference.TemplateId &&
-                    pose.TemplateRevision == reference.TemplateRevision);
-                if (matched != null)
-                    return PositionCorrectionInfo.FromPoses(reference, matched);
+                var matches = currentPoses.Where(pose => pose.TemplateId == reference.TemplateId &&
+                    pose.TemplateRevision == reference.TemplateRevision).Take(2).ToList();
+                // 一个目标里同模板存在两个候选时身份虽相同，工件归属仍不唯一，不能任选中心。
+                if (matches.Count == 1)
+                    return BaselineCalibrator.CreateCorrection(reference, matches[0]);
             }
-            throw new InvalidOperationException("当前模板未标定或模板已重新建模，请重新创建位置基准并检查卡尺位置。");
+            throw new InvalidOperationException(LanguageManager.T("当前模板尚无位置基准，请让它与任意一个已标定模板在同一工件上共同匹配一次以自动补算；无法共同匹配时，请重新创建位置基准并检查检测区域。"));
         }
 
         /// <summary>

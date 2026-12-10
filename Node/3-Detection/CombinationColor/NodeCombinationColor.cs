@@ -166,6 +166,7 @@ namespace TDJS_Vision.Node._3_Detection.CombinationColor
                 {
                     Items = items, IsOk = items.Count > 0 && items.All(item => item.IsOk),
                     Count = first.Count, Area = first.Area, Width = first.Width, Height = first.Height,
+                    CenterX = first.CenterX, CenterY = first.CenterY, CircleRadius = first.CircleRadius,
                     Areas = new List<double>(first.Areas), Lengths = new List<double>(first.Lengths), Widths = new List<double>(first.Widths),
                     DetectionRegions = items.SelectMany(item => item.DetectionRegions ?? new List<ColorRotatedRect>()).ToList()
                 };
