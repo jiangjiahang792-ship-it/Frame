@@ -168,6 +168,11 @@ internal static class NamedImageSaveTests
             string root = Path.GetFullPath(Path.Combine("Tests", "Results", "NamedImageSave", Guid.NewGuid().ToString("N")));
             Directory.CreateDirectory(root);
             Environment.CurrentDirectory = root;
+            // 日志固定在程序目录；只检查本次运行追加的行，避免历史错误日志掩盖失败。
+            string logDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
+            var previousLogLines = Directory.Exists(logDirectory)
+                ? Directory.GetFiles(logDirectory, "*.log").ToDictionary(file => file, file => File.ReadAllLines(file).Length)
+                : new Dictionary<string, int>();
             LogLevelSettings.SetEnabled(MsgLevel.Exception, true);
             var process = new TDJS_Vision.Process("命名存图验证");
             var imageNode = NodeFactory.CreateNode(1, "图像源", process, NodeType.ImageSource);
@@ -235,6 +240,8 @@ internal static class NamedImageSaveTests
             queue = new ImageQueueProcessor(2, 32, 32L * 1024 * 1024, 10000, "命名存图测试");
             typeof(Solution).GetField("_imageSaveQueueProcessor", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Solution.Instance, queue);
             queue.StartProcessing();
+            // 上面固定日期用于纯路径规则；真实节点使用当前日期，不能与历史样本日期比较。
+            path = NamedImagePathBuilder.Build(param, read, DateTime.Now, null);
             node.Run(CancellationToken.None, false).GetAwaiter().GetResult();
             node.Run(CancellationToken.None, false).GetAwaiter().GetResult();
             Check(((NodeResultNamedImageSave)node.Result).Enqueued, "运行没有报告接纳状态。");
@@ -287,7 +294,8 @@ internal static class NamedImageSaveTests
                 actions.Add(() => flushed.Set());
                 Check(flushed.Wait(10000), "错误日志未排空。");
             }
-            var logs = Directory.GetFiles(Path.Combine(root, "Logs"), "*.log").SelectMany(File.ReadAllLines).ToArray();
+            var logs = Directory.GetFiles(logDirectory, "*.log")
+                .SelectMany(file => File.ReadAllLines(file).Skip(previousLogLines.ContainsKey(file) ? previousLogLines[file] : 0)).ToArray();
             Check(logs.Any(line => line.Contains("Exception") && line.Contains("命名存图命名异常") && line.Contains("行文件夹")), "非法目录没有写入错误日志。");
             Check(logs.Any(line => line.Contains("命名存图命名异常") && line.Contains("图像名称") && line.Contains("CON")), "非法图片名称没有记录原值。");
             Console.WriteLine("PASS: 命名存图{0}项断言；输出={1}", _checks, root);

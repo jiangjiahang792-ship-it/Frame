@@ -1,4 +1,6 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([string]$BuildDirectory = 'bin\x64\Debug')
+
+$ErrorActionPreference = 'Stop'
 
 function Assert-True {
     param([bool]$Condition, [string]$Message)
@@ -8,15 +10,15 @@ function Assert-True {
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$debugDirectory = Join-Path $projectRoot 'bin\x64\Debug'
+$debugDirectory = Join-Path $projectRoot $BuildDirectory
 $application = Get-Item -LiteralPath (Join-Path $debugDirectory '机器视觉AI检测系统V1.0.exe') -ErrorAction SilentlyContinue
 $processPath = Join-Path $projectRoot 'Process.cs'
 $solutionPath = Join-Path $projectRoot 'Solution.cs'
 $triggerNodePath = Join-Path $projectRoot 'Node\6-LogicTool\ProcessTrigger\NodeProcessTrigger.cs'
 $sourceFiles = @($processPath, $solutionPath, $triggerNodePath) | ForEach-Object { Get-Item -LiteralPath $_ }
 
-Assert-True ($null -ne $application) '流程工件接入测试需要最新Debug程序。'
-Assert-True (($sourceFiles | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum -le $application.LastWriteTimeUtc) 'Debug程序早于流程工件接入源码，请先重新编译。'
+Assert-True ($null -ne $application) '流程工件接入测试需要最新构建程序。'
+Assert-True (($sourceFiles | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum -le $application.LastWriteTimeUtc) '构建程序早于流程工件接入源码，请先重新编译。'
 
 $processSource = Get-Content -LiteralPath $processPath -Raw -Encoding UTF8
 $solutionSource = Get-Content -LiteralPath $solutionPath -Raw -Encoding UTF8

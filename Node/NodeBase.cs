@@ -153,6 +153,7 @@ namespace TDJS_Vision.Node
             get { return Volatile.Read(ref _result); }
             protected set
             {
+                (value as INodeResultResourcePublisher)?.PrepareResources();
                 INodeResult previousResult = Interlocked.Exchange(ref _result, value);
                 if (!ReferenceEquals(previousResult, value))
                     NodeResultResourceManager.Release(previousResult);

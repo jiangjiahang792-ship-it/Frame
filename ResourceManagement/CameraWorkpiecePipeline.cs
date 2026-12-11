@@ -79,12 +79,23 @@ namespace TDJS_Vision.ResourceManagement
     {
         /// <summary>创建包含本次申请量和全局预算的异常。</summary>
         public WorkpieceFrameMemoryBudgetExceededException(long requestedBytes, long reservedBytes, long budgetBytes)
-            : base($"工件图像内存预算不足：申请={requestedBytes}字节，已预留={reservedBytes}字节，预算={budgetBytes}字节。必须暂停触发并报警。")
+            : this(requestedBytes, reservedBytes, budgetBytes, string.Empty)
+        {
+        }
+
+        /// <summary>附带故障瞬间的工件占用明细，避免仅凭保存队列推测原图持有者。</summary>
+        public WorkpieceFrameMemoryBudgetExceededException(long requestedBytes, long reservedBytes, long budgetBytes,
+            string reservationDetails)
+            : base($"工件图像内存预算不足：申请={requestedBytes}字节，已预留={reservedBytes}字节，预算={budgetBytes}字节。必须暂停触发并报警。" + reservationDetails)
         {
             RequestedBytes = requestedBytes;
             ReservedBytes = reservedBytes;
             BudgetBytes = budgetBytes;
+            ReservationDetails = reservationDetails;
         }
+
+        /// <summary>申请工件与仍保留原图预算的工件明细，不代表具体节点持有链。</summary>
+        public string ReservationDetails { get; }
 
         /// <summary>获取本次申请字节数。</summary>
         public long RequestedBytes { get; }
@@ -152,6 +163,10 @@ namespace TDJS_Vision.ResourceManagement
         /// <summary>累计预算拒绝次数。</summary>
         private long _rejectedCount;
 
+        /// <summary>每份实际原图租约的当前字节，多个消费者不会重复登记同一原图。</summary>
+        private readonly Dictionary<WorkpieceFrameMemoryLease, long> _reservations =
+            new Dictionary<WorkpieceFrameMemoryLease, long>();
+
         /// <summary>在实际触发前预留一帧估算内存。</summary>
         public IWorkpieceFrameMemoryLease Reserve(
             WorkpieceIdentity identity,
@@ -174,10 +189,7 @@ namespace TDJS_Vision.ResourceManagement
                     if (_reservedBytes > budgetBytes)
                     {
                         _rejectedCount++;
-                        throw new WorkpieceFrameMemoryBudgetExceededException(
-                            estimatedBytes,
-                            _reservedBytes,
-                            budgetBytes);
+                        throw CreateBudgetException(identity, estimatedBytes, budgetBytes);
                     }
                     _budgetBytes = budgetBytes;
                 }
@@ -185,18 +197,28 @@ namespace TDJS_Vision.ResourceManagement
                 if (estimatedBytes > _budgetBytes - _reservedBytes)
                 {
                     _rejectedCount++;
-                    throw new WorkpieceFrameMemoryBudgetExceededException(
-                        estimatedBytes,
-                        _reservedBytes,
-                        _budgetBytes);
+                    throw CreateBudgetException(identity, estimatedBytes, _budgetBytes);
                 }
 
                 _reservedBytes = checked(_reservedBytes + estimatedBytes);
                 _activeLeaseCount++;
                 if (_reservedBytes > _peakReservedBytes)
                     _peakReservedBytes = _reservedBytes;
-                return new WorkpieceFrameMemoryLease(this, identity, estimatedBytes);
+                var lease = new WorkpieceFrameMemoryLease(this, identity, estimatedBytes);
+                _reservations.Add(lease, estimatedBytes);
+                return lease;
             }
+        }
+
+        /// <summary>仅预算拒绝时构建明细；正常帧只做常数时间的登记和更新。</summary>
+        private WorkpieceFrameMemoryBudgetExceededException CreateBudgetException(
+            WorkpieceIdentity identity, long requestedBytes, long budgetBytes)
+        {
+            var details = new System.Text.StringBuilder(" 申请工件=").Append(identity).Append("；在途原图=[");
+            foreach (var entry in _reservations)
+                details.Append(entry.Key.Identity).Append(':').Append(entry.Value).Append("字节;");
+            details.Append(']');
+            return new WorkpieceFrameMemoryBudgetExceededException(requestedBytes, _reservedBytes, budgetBytes, details.ToString());
         }
 
         /// <summary>获取当前预算运行快照。</summary>
@@ -216,7 +238,7 @@ namespace TDJS_Vision.ResourceManagement
         }
 
         /// <summary>把租约估算值原子调整为实际值。</summary>
-        private bool TryAdjust(long previousBytes, long actualBytes)
+        private bool TryAdjust(WorkpieceFrameMemoryLease lease, long previousBytes, long actualBytes)
         {
             lock (_syncRoot)
             {
@@ -228,6 +250,7 @@ namespace TDJS_Vision.ResourceManagement
                 }
 
                 _reservedBytes = checked(_reservedBytes + delta);
+                _reservations[lease] = actualBytes;
                 if (_reservedBytes > _peakReservedBytes)
                     _peakReservedBytes = _reservedBytes;
                 return true;
@@ -235,10 +258,11 @@ namespace TDJS_Vision.ResourceManagement
         }
 
         /// <summary>幂等归还图像内存预算。</summary>
-        private void Release(long reservedBytes)
+        private void Release(WorkpieceFrameMemoryLease lease, long reservedBytes)
         {
             lock (_syncRoot)
             {
+                _reservations.Remove(lease);
                 _reservedBytes = Math.Max(0L, _reservedBytes - Math.Max(0L, reservedBytes));
                 _activeLeaseCount = Math.Max(0, _activeLeaseCount - 1);
                 if (_activeLeaseCount == 0)
@@ -299,7 +323,7 @@ namespace TDJS_Vision.ResourceManagement
                     _actualBytesCommitted = 1;
 
                     long previousBytes = _reservedBytes;
-                    if (!owner.TryAdjust(previousBytes, actualBytes))
+                    if (!owner.TryAdjust(this, previousBytes, actualBytes))
                     {
                         _actualBytesCommitted = 0;
                         return false;
@@ -323,7 +347,7 @@ namespace TDJS_Vision.ResourceManagement
                     _owner = null;
                     reservedBytes = _reservedBytes;
                 }
-                owner.Release(reservedBytes);
+                owner.Release(this, reservedBytes);
             }
         }
     }

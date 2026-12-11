@@ -8,8 +8,28 @@ using TDJS_Vision.Node._5_EquipmentCommunication.PlcRead;
 namespace TDJS_Vision.Node._6_LogicTool.SharedVariable
 {
     /// <summary>保留共享变量包装输出，并向基础值订阅方提供解包后的实际值。</summary>
-    public class NodeResultSharedVariable : INodeResult, IDynamicResultVariables, IDynamicResultVariableTypeProvider
+    public class NodeResultSharedVariable : INodeResult, IDynamicResultVariables, IDynamicResultVariableTypeProvider, INodeResultResourceOwner
     {
+        /// <summary>手动运行时由结果持有，自动运行时同时交给整轮工件作用域回收。</summary>
+        private ImageValueSnapshot _snapshot;
+
+        /// <summary>接管原子读取快照，禁止由失去保护的共享值二次申请。</summary>
+        internal void SetSnapshot(ImageValueSnapshot snapshot)
+        {
+            ReleaseResources();
+            _snapshot = snapshot;
+            Value = (SharedVarValue)snapshot.Value;
+            if (snapshot.HasImages)
+                Solution.Instance.WorkpieceContextAccessor.Current?.OwnRuntimeResource(snapshot);
+        }
+
+        /// <summary>只归还本结果的使用权，不释放共享槽或其他消费者。</summary>
+        public void ReleaseResources()
+        {
+            System.Threading.Interlocked.Exchange(ref _snapshot, null)?.Dispose();
+            Value = null;
+        }
+
         /// <summary>实际值使用固定路径，变量名称变化时下游无需重建订阅。</summary>
         public const string ActualValueName = "共享变量值";
 

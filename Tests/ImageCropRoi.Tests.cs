@@ -84,6 +84,11 @@ internal static class ImageCropRoiTests
             Geometry();
             Rectification();
             OutOfBounds();
+            if (Array.IndexOf(args, "--geometry-only") >= 0)
+            {
+                Console.WriteLine("通过：裁剪几何、纠正像素、越界补边及资源依赖验证。");
+                return 0;
+            }
             if (args.Length > 0)
             {
                 // 用户提供的是带界面的截图；按截图内绿色ROI位置验证实际裁剪形状。
@@ -138,7 +143,9 @@ internal static class ImageCropRoiTests
                 Check(Math.Abs(viewer.GetAllDynamicRects()[0].Phi - saved.ImageRois[0].Angle) < 0.01, "序列化后角度丢失。");
                 form.Show(); Application.DoEvents();
                 var help = Field<Label>(form, "labelRoiHelp");
-                Check(help.GetPreferredSize(new System.Drawing.Size(help.Width, 0)).Height <= help.Height, "默认窗体操作说明被截断。");
+                Check(help.GetPreferredSize(new System.Drawing.Size(help.Width, 0)).Height <= help.Height,
+                    "默认窗体操作说明被截断：可用=" + help.Size + "；需要=" +
+                    help.GetPreferredSize(new System.Drawing.Size(help.Width, 0)) + "；字体=" + help.Font);
                 using (var defaultScreenshot = new Bitmap(form.Width, form.Height))
                 {
                     form.DrawToBitmap(defaultScreenshot, new Rectangle(0, 0, form.Width, form.Height));
@@ -266,7 +273,7 @@ internal static class ImageCropRoiTests
                 Check(output.GrayImg.Size() == output.Bitmaps[0].Size() && Cv2.Mean(output.GrayImg).Val0 == 123, "灰度未同步纠正。");
                 output.Bitmaps[0].Set(0, 0, new Vec3b());
                 Check(color.At<Vec3b>(140, 180).Item0 == 80, "纠正后修改污染源图。");
-                Check(input.ActiveLeaseCount == 1, "输出未持有依赖租约。");
+                Check(input.ActiveLeaseCount == 0, "独立旋转裁图不应保留原图依赖租约。");
             }
             Check(input.ActiveLeaseCount == 0, "输出释放后仍持有租约。");
             var exact = new List<ImageCropRoiRegion>
@@ -276,6 +283,7 @@ internal static class ImageCropRoiTests
             using (OutputImage output = BuildOutput(input, color, exact))
             {
                 Check(ReferenceEquals(output.SrcImg, color), "整数0度快路径改变了原图坐标基准。");
+                Check(input.ActiveLeaseCount == 1, "仍借用原图坐标基准的轴向裁图必须持有依赖租约。");
                 Check(output.Rectangles[0] == new Rect(100, 60, 40, 80), "整数0度快路径偏移错误。");
             }
             exact[0].Width = 39.99998F;

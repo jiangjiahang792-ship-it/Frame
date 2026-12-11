@@ -1852,6 +1852,7 @@
     <Compile Include="Node\NodeDisplayText.cs" />
     <Compile Include="Node\ISubscriptionTextFormatter.cs" />
     <Compile Include="Node\NodeResultResourceManager.cs" />
+    <Compile Include="Node\ImageValueSnapshot.cs" />
     <Compile Include="Node\NodeFactory.cs" />
     <Compile Include="Forms\ProcessNew\ProcessFlowCanvas.cs">
       <SubType>Component</SubType>

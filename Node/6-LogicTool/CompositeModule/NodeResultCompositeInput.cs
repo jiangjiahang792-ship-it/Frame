@@ -9,8 +9,28 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
     /// <summary>
     /// 组合输入节点运行结果。
     /// </summary>
-    public class NodeResultCompositeInput : INodeResult, IDynamicResultVariables, IDynamicResultVariableTypeProvider
+    public class NodeResultCompositeInput : INodeResult, IDynamicResultVariables, IDynamicResultVariableTypeProvider, INodeResultResourcePublisher
     {
+
+        /// <summary>本结果的图像快照，发布后不再修改端口字典。</summary>
+        private ImageValueSnapshot _imageSnapshot;
+
+        /// <summary>发布前建立端口使用权；内部端口随整轮工件结束回收，模块公开结果保留至替换。</summary>
+        public void PrepareResources()
+        {
+            if (_imageSnapshot != null) return;
+            _imageSnapshot = ImageValueSnapshot.Capture(Values);
+            Values = (Dictionary<string, object>)_imageSnapshot.Value;
+            if (_imageSnapshot.HasImages)
+                Solution.Instance.WorkpieceContextAccessor.Current?.OwnRuntimeResource(_imageSnapshot);
+        }
+
+        /// <summary>幂等释放本结果创建的快照，保留其他消费者的使用权。</summary>
+        public void ReleaseResources()
+        {
+            System.Threading.Interlocked.Exchange(ref _imageSnapshot, null)?.Dispose();
+        }
+
         /// <summary>
         /// 节点运行耗时。
         /// </summary>

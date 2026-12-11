@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using TDJS_Vision.Node;
 using TDJS_Vision.Node._6_LogicTool.SharedVariable;
 
 namespace TDJS_Vision
@@ -10,7 +11,26 @@ namespace TDJS_Vision
     /// </summary>
     public class SharedVariable : Dictionary<string, SharedVarValue>
     {
+        /// <summary>串行保护值替换与读取快照取得，避免换帧期间悬空。</summary>
         private readonly ReaderWriterLockSlim _lock = new ReaderWriterLockSlim();
+
+        /// <summary>每个共享槽只持有当前值的使用权，替换后归还旧值。</summary>
+        private readonly Dictionary<string, ImageValueSnapshot> _snapshots = new Dictionary<string, ImageValueSnapshot>();
+
+        /// <summary>原子取得独立读取快照，调用方必须释放或交给工件作用域。</summary>
+        public ImageValueSnapshot AcquireValue(string name, int? index = null)
+        {
+            _lock.EnterReadLock();
+            try
+            {
+                SharedVarValue value;
+                if (!TryGetValue(name, out value))
+                    throw new KeyNotFoundException($"找不到名为“{name}”的共享变量！");
+                return ImageValueSnapshot.Capture(index.HasValue
+                    ? NodeResultSharedVariable.GetIndexedValue(value, index.Value) : value);
+            }
+            finally { _lock.ExitReadLock(); }
+        }
 
         /// <summary>
         /// 获取所有共享变量名称
@@ -110,15 +130,22 @@ namespace TDJS_Vision
         /// <param name="value"></param>
         public void SetValue(string name, SharedVarValue value)
         {
+            ImageValueSnapshot snapshot = ImageValueSnapshot.Capture(value);
+            ImageValueSnapshot retired = null;
             try
             {
                 _lock.EnterWriteLock();
-                this[name] = value;
+                _snapshots.TryGetValue(name, out retired);
+                this[name] = (SharedVarValue)snapshot.Value;
+                _snapshots[name] = snapshot;
+                snapshot = null;
             }
             finally
             {
                 if (_lock.IsWriteLockHeld)
                     _lock.ExitWriteLock();
+                snapshot?.Dispose();
+                retired?.Dispose();
             }
         }
 
@@ -148,15 +175,19 @@ namespace TDJS_Vision
         /// <returns></returns>
         public bool RemoveOne(string name)
         {
+            ImageValueSnapshot retired = null;
             try
             {
                 _lock.EnterWriteLock();
+                _snapshots.TryGetValue(name, out retired);
+                _snapshots.Remove(name);
                 return Remove(name);
             }
             finally
             {
                 if (_lock.IsWriteLockHeld)
                     _lock.ExitWriteLock();
+                retired?.Dispose();
             }
         }
 
@@ -165,15 +196,20 @@ namespace TDJS_Vision
         /// </summary>
         public void ClearAll()
         {
+            List<ImageValueSnapshot> retired = null;
             try
             {
                 _lock.EnterWriteLock();
+                retired = new List<ImageValueSnapshot>(_snapshots.Values);
+                _snapshots.Clear();
                 Clear();
             }
             finally
             {
                 if (_lock.IsWriteLockHeld)
                     _lock.ExitWriteLock();
+                if (retired != null)
+                    foreach (ImageValueSnapshot snapshot in retired) snapshot.Dispose();
             }
         }
     }

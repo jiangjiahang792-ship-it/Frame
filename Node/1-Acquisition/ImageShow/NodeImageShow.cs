@@ -166,72 +166,74 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                         base.CheckTokenCancel(token);
 
                         Stopwatch performanceStopwatch = PerformanceSpikeDiagnostics.StartStopwatchIfEnabled(MsgLevel.Debug);
-                        OutputImage outputImage = form.GetOutputImage();
-                        long afterGetOutput = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                        OpenCvSharp.Mat firstMat = outputImage?.Bitmaps != null && outputImage.Bitmaps.Count > 0 ? outputImage.Bitmaps[0] : null;
-                        if (firstMat == null || firstMat.Empty())
-                            throw new Exception("未获取到可显示的图像！");
-
-                        PerformanceTraceContext traceContext = PerformanceTraceContext.CreateIfEnabled(Process, ID, NodeName);
-                        bool refreshGranted = TryAcquireWindowRefresh(param.WindowName, out int maximumFramesPerSecond);
-                        string displayStrategy;
-                        long afterToBitmap;
-                        long afterImageEvent;
-                        long afterWindowEvent;
-                        if (refreshGranted)
+                        using (OutputImage outputImage = form.GetOutputImage()?.CreateSnapshot())
                         {
-                            Bitmap image;
-                            using (ICpuWorkLease conversionLease = await Solution.Instance.AcquireCpuWorkAsync(
-                                CpuWorkloadKind.ImageConversion,
-                                token))
+                            long afterGetOutput = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                            OpenCvSharp.Mat firstMat = outputImage?.Bitmaps != null && outputImage.Bitmaps.Count > 0 ? outputImage.Bitmaps[0] : null;
+                            if (firstMat == null || firstMat.Empty())
+                                throw new Exception("未获取到可显示的图像！");
+
+                            PerformanceTraceContext traceContext = PerformanceTraceContext.CreateIfEnabled(Process, ID, NodeName);
+                            bool refreshGranted = TryAcquireWindowRefresh(param.WindowName, out int maximumFramesPerSecond);
+                            string displayStrategy;
+                            long afterToBitmap;
+                            long afterImageEvent;
+                            long afterWindowEvent;
+                            if (refreshGranted)
                             {
-                                image = firstMat.ToBitmap();
+                                Bitmap image;
+                                using (ICpuWorkLease conversionLease = await Solution.Instance.AcquireCpuWorkAsync(
+                                    CpuWorkloadKind.ImageConversion,
+                                    token))
+                                {
+                                    image = firstMat.ToBitmap();
+                                }
+                                afterToBitmap = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                                bool bitmapClaimed = PublishImageShowChanged(
+                                    this,
+                                    param.WindowName,
+                                    image,
+                                    outputImage.DisplayResult,
+                                    traceContext);
+                                afterImageEvent = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                                if (bitmapClaimed)
+                                    PublishImageShowWindowNameChanged(Process, param.WindowName);
+                                afterWindowEvent = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                                displayStrategy = bitmapClaimed ? "已发布" : "无人接管并释放";
                             }
-                            afterToBitmap = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                            bool bitmapClaimed = PublishImageShowChanged(
-                                this,
-                                param.WindowName,
-                                image,
-                                outputImage.DisplayResult,
-                                traceContext);
-                            afterImageEvent = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                            if (bitmapClaimed)
-                                PublishImageShowWindowNameChanged(Process, param.WindowName);
-                            afterWindowEvent = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                            displayStrategy = bitmapClaimed ? "已发布" : "无人接管并释放";
-                        }
-                        else
-                        {
-                            afterToBitmap = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                            afterImageEvent = afterToBitmap;
-                            afterWindowEvent = afterToBitmap;
-                            displayStrategy = $"刷新限速跳过({maximumFramesPerSecond}FPS)";
-                        }
+                            else
+                            {
+                                afterToBitmap = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                                afterImageEvent = afterToBitmap;
+                                afterWindowEvent = afterToBitmap;
+                                displayStrategy = $"刷新限速跳过({maximumFramesPerSecond}FPS)";
+                            }
 
-                        var time = SetRunResult(startTime, NodeStatus.Successful);
-                        long afterSetResult = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
-                        ((NodeResultImageShow)Result).RunTime = time;
-                        if (traceContext != null)
-                        {
-                            PerformanceSpikeDiagnostics.LogIfEnabled(
-                                MsgLevel.Debug,
-                                () => $"【性能诊断-图像显示】【完整耗时】{traceContext.ToLogText()}；阶段=显示节点投递完成；显示策略={displayStrategy}；图像={GetMatDiagnosticText(firstMat)}；订阅读取={afterGetOutput}ms；ToBitmap={afterToBitmap - afterGetOutput}ms；图像事件={afterImageEvent - afterToBitmap}ms；窗口事件={afterWindowEvent - afterImageEvent}ms；状态={afterSetResult - afterWindowEvent}ms；节点总耗时={afterSetResult}ms；状态耗时={time}ms",
-                                true);
-                            PerformanceSpikeDiagnostics.LogSlowIfEnabled(
-                                MsgLevel.Debug,
-                                PerformanceSpikeDiagnostics.CommonSlowMs,
-                                () => $"【慢诊断-图像显示】{traceContext.ToLogText()}；窗口={param.WindowName}；显示策略={displayStrategy}；输出图像={PerformanceSpikeDiagnostics.GetOutputImageText(outputImage)}；ToBitmap图像={PerformanceSpikeDiagnostics.GetMatText(firstMat)}；显示结果={PerformanceSpikeDiagnostics.GetAlgorithmResultText(outputImage.DisplayResult)}；订阅读取={afterGetOutput}ms；ToBitmap={afterToBitmap - afterGetOutput}ms；图像事件={afterImageEvent - afterToBitmap}ms；窗口事件={afterWindowEvent - afterImageEvent}ms；状态={afterSetResult - afterWindowEvent}ms；节点总耗时={afterSetResult}ms；状态耗时={time}ms；{PerformanceSpikeDiagnostics.GetRuntimeText()}",
-                                true,
-                                afterSetResult,
-                                afterGetOutput,
-                                afterToBitmap - afterGetOutput,
-                                afterImageEvent - afterToBitmap,
-                                afterWindowEvent - afterImageEvent,
-                                afterSetResult - afterWindowEvent);
+                            var time = SetRunResult(startTime, NodeStatus.Successful);
+                            long afterSetResult = PerformanceSpikeDiagnostics.GetElapsedMilliseconds(performanceStopwatch);
+                            ((NodeResultImageShow)Result).RunTime = time;
+                            if (traceContext != null)
+                            {
+                                PerformanceSpikeDiagnostics.LogIfEnabled(
+                                    MsgLevel.Debug,
+                                    () => $"【性能诊断-图像显示】【完整耗时】{traceContext.ToLogText()}；阶段=显示节点投递完成；显示策略={displayStrategy}；图像={GetMatDiagnosticText(firstMat)}；订阅读取={afterGetOutput}ms；ToBitmap={afterToBitmap - afterGetOutput}ms；图像事件={afterImageEvent - afterToBitmap}ms；窗口事件={afterWindowEvent - afterImageEvent}ms；状态={afterSetResult - afterWindowEvent}ms；节点总耗时={afterSetResult}ms；状态耗时={time}ms",
+                                    true);
+                                PerformanceSpikeDiagnostics.LogSlowIfEnabled(
+                                    MsgLevel.Debug,
+                                    PerformanceSpikeDiagnostics.CommonSlowMs,
+                                    () => $"【慢诊断-图像显示】{traceContext.ToLogText()}；窗口={param.WindowName}；显示策略={displayStrategy}；输出图像={PerformanceSpikeDiagnostics.GetOutputImageText(outputImage)}；ToBitmap图像={PerformanceSpikeDiagnostics.GetMatText(firstMat)}；显示结果={PerformanceSpikeDiagnostics.GetAlgorithmResultText(outputImage.DisplayResult)}；订阅读取={afterGetOutput}ms；ToBitmap={afterToBitmap - afterGetOutput}ms；图像事件={afterImageEvent - afterToBitmap}ms；窗口事件={afterWindowEvent - afterImageEvent}ms；状态={afterSetResult - afterWindowEvent}ms；节点总耗时={afterSetResult}ms；状态耗时={time}ms；{PerformanceSpikeDiagnostics.GetRuntimeText()}",
+                                    true,
+                                    afterSetResult,
+                                    afterGetOutput,
+                                    afterToBitmap - afterGetOutput,
+                                    afterImageEvent - afterToBitmap,
+                                    afterWindowEvent - afterImageEvent,
+                                    afterSetResult - afterWindowEvent);
+                            }
+                            if (showLog)
+                                LogHelper.AddLog(MsgLevel.Info, $"节点({ID}.{NodeName})运行成功！({time} ms)", true);
+                            return new NodeReturn(NodeRunFlag.ContinueRun);
                         }
-                        if (showLog)
-                            LogHelper.AddLog(MsgLevel.Info, $"节点({ID}.{NodeName})运行成功！({time} ms)", true);
-                        return new NodeReturn(NodeRunFlag.ContinueRun);
                     }
                     catch (OperationCanceledException)
                     {

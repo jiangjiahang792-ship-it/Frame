@@ -182,6 +182,54 @@ namespace TDJS_Vision.ResourceManagement
     /// </summary>
     public sealed class WorkpieceExecutionContext
     {
+        /// <summary>整轮工件临时读取的资源；内部模块结束时不得提前释放。</summary>
+        private readonly List<IDisposable> _runtimeResources = new List<IDisposable>();
+
+        /// <summary>运行资源作用域是否已经关闭。</summary>
+        private bool _runtimeResourcesReleased;
+
+        /// <summary>接管本轮读取快照；已关闭的作用域拒绝迟到资源并立即释放它。</summary>
+        public void OwnRuntimeResource(IDisposable resource)
+        {
+            if (resource == null) return;
+            lock (_stateSyncRoot)
+            {
+                if (!_runtimeResourcesReleased && _terminalState == (int)WorkpieceTerminalState.Active)
+                {
+                    _runtimeResources.Add(resource);
+                    return;
+                }
+            }
+            resource.Dispose();
+            throw new ObjectDisposedException(nameof(WorkpieceExecutionContext), "工件图像作用域已经关闭。");
+        }
+
+        /// <summary>整轮流程分支和信号排空后，在锁外幂等归还临时使用权。</summary>
+        internal void ReleaseRuntimeResources()
+        {
+            List<IDisposable> resources;
+            lock (_stateSyncRoot)
+            {
+                if (_runtimeResourcesReleased) return;
+                if (!_completionSource.Task.IsCompleted)
+                    throw new InvalidOperationException("工件尚未完成，不能释放运行资源。");
+                _runtimeResourcesReleased = true;
+                resources = new List<IDisposable>(_runtimeResources);
+                _runtimeResources.Clear();
+            }
+            List<Exception> failures = null;
+            foreach (IDisposable resource in resources)
+            {
+                try { resource.Dispose(); }
+                catch (Exception error)
+                {
+                    if (failures == null) failures = new List<Exception>();
+                    failures.Add(error);
+                }
+            }
+            if (failures != null) throw new AggregateException("工件运行资源释放失败。", failures);
+        }
+
         /// <summary>保护信号意图预约、在途释放和唯一终态切换不可交错的实例锁。</summary>
         private readonly object _stateSyncRoot = new object();
 

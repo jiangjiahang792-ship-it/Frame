@@ -55,10 +55,21 @@ Assert-Contains $client "BuildWorkerExitMessage" "Worker failures must include p
 
 if (-not [Text.RegularExpressions.Regex]::IsMatch(
     $client,
-    'public void Dispose\(\)\s*\{\s*lock \(syncRoot\)',
+    'public void Dispose\(\)\s*\{\s*lock \(SharedWorkersLock\)\s*\{\s*lock \(syncRoot\)',
     [Text.RegularExpressions.RegexOptions]::Singleline)) {
-    throw "YOLO worker client Dispose must serialize with active detect requests."
+    throw "YOLO worker client Dispose must serialize pool references and active detect requests."
 }
+Assert-Contains $client "SharedWorkers.TryGetValue(key" "Equal model configurations must reuse an existing worker."
+Assert-Contains $client "existing.referenceCount++" "Shared worker acquisition must retain a reference."
+Assert-Contains $client "if (referenceCount > 1)" "Destroying one node must preserve the shared worker."
+Assert-Contains $client "ScoreThreshold = scoreThreshold" "Detect requests must carry each node's score threshold."
+Assert-Contains $client "NmsThreshold = nmsThreshold" "Detect requests must carry each node's NMS threshold."
+Assert-Contains $worker "currentModel.UpdateThresholds(request.ScoreThreshold, request.NmsThreshold);" "Worker must apply request thresholds before inference."
+foreach ($source in @($det, $obb, $seg, $pose, $cls)) {
+    Assert-Contains $source "ScoreThreshold, NMSThreshold" "Each YOLO wrapper must pass its own thresholds on every detect request."
+}
+Assert-Contains $client "新建YOLO模型worker" "New model workers must be identifiable in startup logs."
+Assert-Contains $client "复用YOLO模型worker" "Reused model workers must be identifiable in startup logs."
 if (-not [Text.RegularExpressions.Regex]::IsMatch(
     $project,
     '<Deterministic>true</Deterministic>\s*<AllowUnsafeBlocks>true</AllowUnsafeBlocks>',

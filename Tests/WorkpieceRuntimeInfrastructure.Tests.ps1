@@ -1,3 +1,5 @@
+﻿param([string]$BuildDirectory = 'bin\x64\Debug')
+
 $ErrorActionPreference = 'Stop'
 
 function Assert-True {
@@ -8,11 +10,11 @@ function Assert-True {
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$debugDirectory = Join-Path $projectRoot 'bin\x64\Debug'
+$debugDirectory = Join-Path $projectRoot $BuildDirectory
 $application = Get-Item -LiteralPath (Join-Path $debugDirectory '机器视觉AI检测系统V1.0.exe') -ErrorAction SilentlyContinue
 $source = Get-Item -LiteralPath (Join-Path $projectRoot 'ResourceManagement\WorkpieceRuntimeInfrastructure.cs')
-Assert-True ($null -ne $application) '工件运行基础设施测试需要最新Debug程序。'
-Assert-True ($application.LastWriteTimeUtc -ge $source.LastWriteTimeUtc) 'Debug程序早于工件运行基础设施源码，请先重新编译。'
+Assert-True ($null -ne $application) '工件运行基础设施测试需要最新构建程序。'
+Assert-True ($application.LastWriteTimeUtc -ge $source.LastWriteTimeUtc) '构建程序早于工件运行基础设施源码，请先重新编译。'
 
 [Environment]::CurrentDirectory = $debugDirectory
 $assembly = [Reflection.Assembly]::LoadFrom($application.FullName)

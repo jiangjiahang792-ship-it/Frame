@@ -1,3 +1,4 @@
+using Logger;
 using Newtonsoft.Json;
 using OpenCvSharp;
 using System;
@@ -20,6 +21,19 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
     /// </summary>
     internal sealed class YoloIsolatedWorkerClient : IDisposable
     {
+        /// <summary>按模型身份复用隔离进程，避免每个流程节点重复加载同一原生模型。</summary>
+        private static readonly Dictionary<string, YoloIsolatedWorkerClient> SharedWorkers =
+            new Dictionary<string, YoloIsolatedWorkerClient>(StringComparer.Ordinal);
+
+        /// <summary>保护共享进程注册、引用计数和最终释放。</summary>
+        private static readonly object SharedWorkersLock = new object();
+
+        /// <summary>当前模型在共享注册表中的身份；独立测试实例为空。</summary>
+        private string poolKey;
+
+        /// <summary>仍持有当前模型进程的节点数量。</summary>
+        private int referenceCount;
+
         /// <summary>
         /// worker请求串行锁，保证同一模型句柄的请求顺序执行。
         /// </summary>
@@ -91,7 +105,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         private bool disposed;
 
         /// <summary>
-        /// 打开一个隔离worker模型会话。
+        /// 按模型配置取得隔离worker模型会话；调用方须在退出时各释放一次引用。
         /// </summary>
         /// <param name="modelPath">模型路径。</param>
         /// <param name="modelType">模型类型。</param>
@@ -112,18 +126,55 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             float nmsThreshold,
             int keyPointNum)
         {
-            YoloIsolatedWorkerClient client = new YoloIsolatedWorkerClient();
-            try
+            string key = BuildPoolKey(modelPath, modelType, deviceType, classNames, inputSize, keyPointNum);
+            lock (SharedWorkersLock)
             {
-                client.StartWorker();
-                client.InitializeModel(modelPath, modelType, deviceType, classNames, inputSize, scoreThreshold, nmsThreshold, keyPointNum);
-                return client;
+                if (SharedWorkers.TryGetValue(key, out YoloIsolatedWorkerClient existing))
+                {
+                    existing.referenceCount++;
+                    LogHelper.AddLog(MsgLevel.Info,
+                        $"复用YOLO模型worker：PID={existing.process?.Id ?? 0}，引用数={existing.referenceCount}，模型={modelPath}。", true);
+                    return existing;
+                }
+
+                YoloIsolatedWorkerClient client = new YoloIsolatedWorkerClient();
+                try
+                {
+                    client.StartWorker();
+                    client.InitializeModel(modelPath, modelType, deviceType, classNames, inputSize,
+                        scoreThreshold, nmsThreshold, keyPointNum);
+                    client.poolKey = key;
+                    client.referenceCount = 1;
+                    SharedWorkers.Add(key, client);
+                    LogHelper.AddLog(MsgLevel.Info,
+                        $"新建YOLO模型worker：PID={client.process.Id}，模型={modelPath}。", true);
+                    return client;
+                }
+                catch
+                {
+                    client.Dispose();
+                    throw;
+                }
             }
-            catch
+        }
+
+        /// <summary>将会影响原生模型身份的配置纳入复用键，阈值由每次推理请求单独传递。</summary>
+        private static string BuildPoolKey(string modelPath, ModelType modelType, DeviceType deviceType,
+            string[] classNames, int inputSize, int keyPointNum)
+        {
+            string fullPath = Path.GetFullPath(modelPath).ToUpperInvariant();
+            FileInfo modelFile = new FileInfo(fullPath);
+            return JsonConvert.SerializeObject(new
             {
-                client.Dispose();
-                throw;
-            }
+                Path = fullPath,
+                LastWriteTimeUtc = modelFile.Exists ? modelFile.LastWriteTimeUtc.Ticks : 0L,
+                Length = modelFile.Exists ? modelFile.Length : 0L,
+                Type = modelType,
+                Device = deviceType,
+                InputSize = inputSize,
+                KeyPointNum = keyPointNum,
+                ClassNames = classNames ?? new string[0]
+            });
         }
 
         /// <summary>
@@ -162,10 +213,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="image">输入图像。</param>
         /// <param name="deltaX">X方向偏移。</param>
         /// <param name="deltaY">Y方向偏移。</param>
+        /// <param name="scoreThreshold">当前节点的得分阈值。</param>
+        /// <param name="nmsThreshold">当前节点的NMS阈值。</param>
         /// <returns>DET结果。</returns>
-        public List<DetResult> DetectDet(Mat image, int deltaX, int deltaY)
+        public List<DetResult> DetectDet(Mat image, int deltaX, int deltaY,
+            float scoreThreshold, float nmsThreshold)
         {
-            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true);
+            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true,
+                scoreThreshold, nmsThreshold);
             List<DetResult> results = new List<DetResult>();
             if (response.DetResults == null)
                 return results;
@@ -188,10 +243,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// </summary>
         /// <param name="image">输入图像。</param>
         /// <param name="topK">最多返回的类别数量。</param>
+        /// <param name="scoreThreshold">当前节点的得分阈值。</param>
+        /// <param name="nmsThreshold">当前节点的NMS阈值。</param>
         /// <returns>按分数降序排列的分类结果。</returns>
-        public List<ClsResult> Classify(Mat image, int topK)
+        public List<ClsResult> Classify(Mat image, int topK, float scoreThreshold, float nmsThreshold)
         {
-            YoloIsolatedResponse response = SendDetectRequest(image, 0, 0, false, topK);
+            YoloIsolatedResponse response = SendDetectRequest(image, 0, 0, false,
+                scoreThreshold, nmsThreshold, topK);
             List<ClsResult> results = new List<ClsResult>();
             if (response.ClsResults == null)
                 return results;
@@ -208,10 +266,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="image">输入图像。</param>
         /// <param name="deltaX">X方向偏移。</param>
         /// <param name="deltaY">Y方向偏移。</param>
+        /// <param name="scoreThreshold">当前节点的得分阈值。</param>
+        /// <param name="nmsThreshold">当前节点的NMS阈值。</param>
         /// <returns>OBB结果。</returns>
-        public List<ObbResult> DetectObb(Mat image, int deltaX, int deltaY)
+        public List<ObbResult> DetectObb(Mat image, int deltaX, int deltaY,
+            float scoreThreshold, float nmsThreshold)
         {
-            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true);
+            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true,
+                scoreThreshold, nmsThreshold);
             List<ObbResult> results = new List<ObbResult>();
             if (response.ObbResults == null)
                 return results;
@@ -240,10 +302,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="deltaX">X方向偏移。</param>
         /// <param name="deltaY">Y方向偏移。</param>
         /// <param name="needMaskBox">是否需要掩膜不规则框。</param>
+        /// <param name="scoreThreshold">当前节点的得分阈值。</param>
+        /// <param name="nmsThreshold">当前节点的NMS阈值。</param>
         /// <returns>SEG结果。</returns>
-        public List<SegResult> DetectSeg(Mat image, int deltaX, int deltaY, bool needMaskBox)
+        public List<SegResult> DetectSeg(Mat image, int deltaX, int deltaY, bool needMaskBox,
+            float scoreThreshold, float nmsThreshold)
         {
-            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, needMaskBox);
+            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, needMaskBox,
+                scoreThreshold, nmsThreshold);
             List<SegResult> results = new List<SegResult>();
             if (response.SegResults == null)
                 return results;
@@ -273,10 +339,14 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="image">输入图像。</param>
         /// <param name="deltaX">X方向偏移。</param>
         /// <param name="deltaY">Y方向偏移。</param>
+        /// <param name="scoreThreshold">当前节点的得分阈值。</param>
+        /// <param name="nmsThreshold">当前节点的NMS阈值。</param>
         /// <returns>POSE结果。</returns>
-        public PoseResult DetectPose(Mat image, int deltaX, int deltaY)
+        public PoseResult DetectPose(Mat image, int deltaX, int deltaY,
+            float scoreThreshold, float nmsThreshold)
         {
-            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true);
+            YoloIsolatedResponse response = SendDetectRequest(image, deltaX, deltaY, true,
+                scoreThreshold, nmsThreshold);
             PoseResult result = new PoseResult
             {
                 Boxs = new List<Rect>(),
@@ -302,50 +372,64 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         }
 
         /// <summary>
-        /// 释放worker进程。
+        /// 释放一个节点引用；最后一个引用负责关闭worker进程。
         /// </summary>
         public void Dispose()
         {
-            lock (syncRoot)
+            lock (SharedWorkersLock)
             {
-                if (disposed)
-                    return;
+                lock (syncRoot)
+                {
+                    if (disposed)
+                        return;
+                    if (referenceCount > 1)
+                    {
+                        referenceCount--;
+                        return;
+                    }
+                    if (poolKey != null)
+                    {
+                        SharedWorkers.Remove(poolKey);
+                        poolKey = null;
+                    }
+                    referenceCount = 0;
 
-                disposed = true;
-                try
-                {
-                    if (process != null && !process.HasExited)
-                        SendRequestCore(new YoloIsolatedRequest { Command = "destroy" });
-                }
-                catch
-                {
-                    // 释放阶段忽略worker通信异常，后续会直接结束进程。
-                }
+                    disposed = true;
+                    try
+                    {
+                        if (process != null && !process.HasExited)
+                            SendRequestCore(new YoloIsolatedRequest { Command = "destroy" });
+                    }
+                    catch
+                    {
+                        // 释放阶段忽略worker通信异常，后续会直接结束进程。
+                    }
 
-                DisposeSilently(input);
-                input = null;
-                DisposeSilently(output);
-                output = null;
-                DisposeSilently(errorOutput);
-                errorOutput = null;
-                try
-                {
-                    if (process != null && !process.HasExited)
-                        process.Kill();
-                }
-                catch
-                {
-                    // worker可能已在状态检查后退出，关闭阶段无需上抛。
-                }
-                DisposeSilently(process);
-                process = null;
-                try
-                {
-                    ReleaseSharedImageMap();
-                }
-                catch
-                {
-                    // 关闭阶段逐资源尽力释放，避免影响主流程退出。
+                    DisposeSilently(input);
+                    input = null;
+                    DisposeSilently(output);
+                    output = null;
+                    DisposeSilently(errorOutput);
+                    errorOutput = null;
+                    try
+                    {
+                        if (process != null && !process.HasExited)
+                            process.Kill();
+                    }
+                    catch
+                    {
+                        // worker可能已在状态检查后退出，关闭阶段无需上抛。
+                    }
+                    DisposeSilently(process);
+                    process = null;
+                    try
+                    {
+                        ReleaseSharedImageMap();
+                    }
+                    catch
+                    {
+                        // 关闭阶段逐资源尽力释放，避免影响主流程退出。
+                    }
                 }
             }
         }
@@ -462,7 +546,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         /// <param name="deltaY">Y方向偏移。</param>
         /// <param name="needMaskBox">是否需要掩膜不规则框。</param>
         /// <returns>推理响应。</returns>
-        private YoloIsolatedResponse SendDetectRequest(Mat image, int deltaX, int deltaY, bool needMaskBox, int topK = 0)
+        private YoloIsolatedResponse SendDetectRequest(Mat image, int deltaX, int deltaY,
+            bool needMaskBox, float scoreThreshold, float nmsThreshold, int topK = 0)
         {
             if (image == null || image.Empty())
                 throw new InvalidOperationException("YOLO隔离worker输入图像为空。");
@@ -492,6 +577,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
                     DeltaX = deltaX,
                     DeltaY = deltaY,
                     NeedMaskBox = needMaskBox,
+                    ScoreThreshold = scoreThreshold,
+                    NmsThreshold = nmsThreshold,
                     TopK = topK
                 };
 

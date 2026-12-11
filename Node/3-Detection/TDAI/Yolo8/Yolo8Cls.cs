@@ -77,14 +77,13 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         }
 
         /// <summary>
-        /// 更新分类得分阈值并同步隔离 worker；NMS 参数仅为统一接口保留。
+        /// 更新节点本地分类阈值，推理时传给共享worker；NMS参数仅为统一接口保留。
         /// </summary>
         public void UpdateThresholds(float scoreThreshold, float nmsThreshold)
         {
             if (ScoreThreshold == scoreThreshold && NMSThreshold == nmsThreshold)
                 return;
 
-            _isolatedSession?.UpdateThresholds(scoreThreshold, nmsThreshold);
             ScoreThreshold = scoreThreshold;
             NMSThreshold = nmsThreshold;
         }
@@ -98,7 +97,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public List<ClsResult> Classify(Mat bgr, int topK)
         {
             if (_isolatedSession != null)
-                return _isolatedSession.Classify(bgr, topK);
+                return _isolatedSession.Classify(bgr, topK, ScoreThreshold, NMSThreshold);
 
             switch (DeviceType)
             {

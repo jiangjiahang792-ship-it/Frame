@@ -23,9 +23,6 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
         /// <summary>尚未生成硬件资源档案时的生产工件图像预算。</summary>
         private const int FallbackWorkpieceFrameMemoryBudgetMb = 256;
 
-        /// <summary>没有历史图像样本时触发前预留的保守单帧字节数。</summary>
-        private const long DefaultEstimatedCameraFrameBytes = 8L * 1024L * 1024L;
-
         /// <summary>
         /// 用于保存上次访问的图片索引
         /// </summary>
@@ -279,13 +276,17 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
             if (string.IsNullOrWhiteSpace(variableName) || variableName == "[未选择]")
                 throw new Exception("共享变量名称未设置！");
 
-            SharedVarValue sharedValue = Solution.Instance.SharedVariable.GetValue(variableName);
-            object data = UnwrapSharedVariableData(sharedValue);
-            OutputImage outputImage = ConvertSharedVariableToOutputImage(variableName, data);
-            if (!HasRunnableOutputImage(outputImage))
-                throw new Exception($"共享变量“{variableName}”中没有有效图像！");
-
-            return outputImage;
+            using (ImageValueSnapshot snapshot = Solution.Instance.SharedVariable.AcquireValue(variableName))
+            {
+                object data = UnwrapSharedVariableData((SharedVarValue)snapshot.Value);
+                OutputImage outputImage = ConvertSharedVariableToOutputImage(variableName, data);
+                if (!HasRunnableOutputImage(outputImage))
+                {
+                    outputImage?.Dispose();
+                    throw new Exception($"共享变量“{variableName}”中没有有效图像！");
+                }
+                return outputImage;
+            }
         }
 
         /// <summary>
@@ -999,7 +1000,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 (long)Math.Floor(flowBudgetMb * 1024D * 1024D * WorkpieceFrameMemoryBudgetRatio));
         }
 
-        /// <summary>优先使用运行档案的历史平均图像字节，首轮使用8MB保守估算。</summary>
+        /// <summary>按当前相机输出尺寸预约原图和灰度缓存，避免混入跨相机的存图样本。</summary>
         private static long GetEstimatedCameraFrameBytes(ICamera camera)
         {
             if (camera == null)
@@ -1007,10 +1008,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
             long cameraBytes = camera.GetProductionFrameMemoryEstimateBytes();
             if (cameraBytes <= 0L)
                 throw new InvalidOperationException("相机返回的生产帧内存估算无效。 ");
-            long sampledBytes = Solution.Instance.CurrentResourceProfile?.Workload?.AverageImageBytes ?? 0L;
-            return Math.Max(
-                cameraBytes,
-                sampledBytes > 0L ? sampledBytes : DefaultEstimatedCameraFrameBytes);
+            return cameraBytes;
         }
 
         /// <summary>

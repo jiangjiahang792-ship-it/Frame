@@ -97,53 +97,59 @@ namespace TDJS_Vision.Node._2_ImagePreprocessing.ImageCrop
         internal static OutputImage BuildCroppedOutput(OutputImage inputImage, Mat source,
             List<ImageCropRoiRegion> regions, List<Rect> rects)
         {
-            var output = new OutputImage();
-            try
+            // 计算期间保护输入；只有输出仍引用原图像素时，才保留跨节点依赖。
+            using (IImageResourceLease inputLease = inputImage?.AcquireLease())
             {
-                bool hasRegions = regions != null && regions.Count > 0;
-                var roiImg = hasRegions ? CropRectifiedImages(source, regions) : CropImages(source, rects);
-                output.TakeOwnership(roiImg).TakeDependency(inputImage);
-                output.Bitmaps = roiImg;
-                bool rectified = false;
-                if (hasRegions)
-                    foreach (ImageCropRoiRegion region in regions)
-                        rectified |= region.RequiresOutputCoordinates(source.Width, source.Height);
-                else
-                    foreach (Rect rect in rects)
-                        rectified |= ImageCropRoiRegion.FromRectangle(rect).RequiresOutputCoordinates(source.Width, source.Height);
-
-                if (rectified)
+                var output = new OutputImage();
+                try
                 {
-                    // 旋转或越界补边后使用独立基准，避免下游检测框错位或出现负坐标。
-                    // 单ROI直接使用裁图作为基准；多ROI纵向拼接预览，使每张图都有独立坐标区。
-                    output.SrcImg = BuildRectifiedPreview(roiImg, out List<Rect> outputRects);
-                    output.TakeOwnership(output.SrcImg);
-                    output.Rectangles = outputRects;
-                }
-                else
-                {
-                    output.SrcImg = source;
-                    output.Rectangles = rects;
-                }
+                    bool hasRegions = regions != null && regions.Count > 0;
+                    var roiImg = hasRegions ? CropRectifiedImages(source, regions) : CropImages(source, rects);
+                    output.TakeOwnership(roiImg);
+                    output.Bitmaps = roiImg;
+                    bool rectified = false;
+                    if (hasRegions)
+                        foreach (ImageCropRoiRegion region in regions)
+                            rectified |= region.RequiresOutputCoordinates(source.Width, source.Height);
+                    else
+                        foreach (Rect rect in rects)
+                            rectified |= ImageCropRoiRegion.FromRectangle(rect).RequiresOutputCoordinates(source.Width, source.Height);
 
-                Mat firstGrayCrop;
-                if (roiImg[0].Channels() == 1)
-                    firstGrayCrop = roiImg[0];
-                else if (hasRegions && OutputImage.HasValidImage(inputImage?.GrayImg) &&
-                    inputImage.GrayImg.Width == source.Width && inputImage.GrayImg.Height == source.Height)
-                    firstGrayCrop = regions[0].CropRectified(inputImage.GrayImg);
-                else if (!hasRegions)
-                    firstGrayCrop = BuildFirstGrayCrop(inputImage, rects, roiImg);
-                else
-                    firstGrayCrop = OutputImage.BuildGrayImage(roiImg[0]);
-                output.TakeOwnership(firstGrayCrop);
-                output.GrayImg = firstGrayCrop;
-                return output;
-            }
-            catch
-            {
-                output.Dispose();
-                throw;
+                    if (rectified)
+                    {
+                        // 旋转或越界补边后使用独立基准，避免下游检测框错位或出现负坐标。
+                        // 单ROI直接使用裁图作为基准；多ROI纵向拼接预览，使每张图都有独立坐标区。
+                        output.SrcImg = BuildRectifiedPreview(roiImg, out List<Rect> outputRects);
+                        output.TakeOwnership(output.SrcImg);
+                        output.Rectangles = outputRects;
+                    }
+                    else
+                    {
+                        // 轴向裁剪仍以原图作为 SrcImg，必须保留原图坐标与像素生命周期。
+                        output.TakeDependency(inputImage);
+                        output.SrcImg = source;
+                        output.Rectangles = rects;
+                    }
+
+                    Mat firstGrayCrop;
+                    if (roiImg[0].Channels() == 1)
+                        firstGrayCrop = roiImg[0];
+                    else if (hasRegions && OutputImage.HasValidImage(inputImage?.GrayImg) &&
+                        inputImage.GrayImg.Width == source.Width && inputImage.GrayImg.Height == source.Height)
+                        firstGrayCrop = regions[0].CropRectified(inputImage.GrayImg);
+                    else if (!hasRegions)
+                        firstGrayCrop = BuildFirstGrayCrop(inputImage, rects, roiImg);
+                    else
+                        firstGrayCrop = OutputImage.BuildGrayImage(roiImg[0]);
+                    output.TakeOwnership(firstGrayCrop);
+                    output.GrayImg = firstGrayCrop;
+                    return output;
+                }
+                catch
+                {
+                    output.Dispose();
+                    throw;
+                }
             }
         }
 

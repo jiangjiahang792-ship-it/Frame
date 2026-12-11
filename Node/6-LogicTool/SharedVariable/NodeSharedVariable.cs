@@ -147,7 +147,7 @@ namespace TDJS_Vision.Node._6_LogicTool.SharedVariable
             DateTime startTime = DateTime.Now;
 
             // 失败、取消、禁用和切换为写入时都不允许下游继续读取上一次快照。
-            if (Result is NodeResultSharedVariable previousResult) previousResult.Value = null;
+            if (Result is NodeResultSharedVariable previousResult) previousResult.ReleaseResources();
 
             // 参数合法性校验
             if (!Active)
@@ -177,15 +177,8 @@ namespace TDJS_Vision.Node._6_LogicTool.SharedVariable
                         // 判断读还是写
                         if (param.IsRead)
                         {
-                            if (param.Flag)
-                            {
-                                result.Value = NodeResultSharedVariable.GetIndexedValue(
-                                    Solution.Instance.SharedVariable.GetValue(param.ReadName), param.Index);
-                            }
-                            else
-                            {
-                                result.Value = Solution.Instance.SharedVariable.GetValue(param.ReadName);
-                            }
+                            result.SetSnapshot(Solution.Instance.SharedVariable.AcquireValue(
+                                param.ReadName, param.Flag ? (int?)param.Index : null));
                         }
                         else
                         {

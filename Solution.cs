@@ -1906,13 +1906,23 @@ namespace TDJS_Vision
         /// <param name="context">本入口创建并已登记的工件上下文。</param>
         /// <param name="terminalState">流程请求的明确终态。</param>
         /// <returns>全部在途信号结束且协调器完成顺序推进后完成的任务。</returns>
-        internal Task CompleteWorkpieceExecutionAsync(
+        internal async Task CompleteWorkpieceExecutionAsync(
             WorkpieceExecutionContext context,
             WorkpieceTerminalState terminalState)
         {
             if (context == null)
                 throw new ArgumentNullException(nameof(context));
-            return OrderedSignalCoordinator.CompleteWorkpieceAsync(context, terminalState);
+            try
+            {
+                await OrderedSignalCoordinator.CompleteWorkpieceAsync(context, terminalState).ConfigureAwait(false);
+            }
+            finally
+            {
+                // 包括失败和取消；仅在全部继承分支退出后回收本轮临时读取快照。
+                context.TryComplete(terminalState);
+                await context.Completion.ConfigureAwait(false);
+                context.ReleaseRuntimeResources();
+            }
         }
 
         /// <summary>建立新的生产会话协调器，并停止旧协调器全部尚未开始的设备动作。</summary>

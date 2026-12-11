@@ -190,6 +190,8 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             if (currentModel == null)
                 throw new InvalidOperationException("YOLO worker模型尚未初始化。");
 
+            // 同一模型可能由多个节点共用，每次推理前应用该节点的独立阈值。
+            currentModel.UpdateThresholds(request.ScoreThreshold, request.NmsThreshold);
             using (SharedImageMatLease imageLease = CreateMat(request))
             {
                 Mat image = imageLease.Image;

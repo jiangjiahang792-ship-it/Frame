@@ -75,6 +75,43 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
         /// <summary>输出构建期间缓存的保守资源字节估算，保存队列预判时不再访问Mat。</summary>
         private long _retainedImageBytesEstimate = 1L;
 
+        /// <summary>快照直接持有的像素拥有者；快照再转存时扁平化，避免形成逐帧增长的包装链。</summary>
+        private OutputImage _snapshotBacking;
+
+        /// <summary>
+        /// 创建独立生命周期的只读像素快照，不复制整幅图像。调用方必须释放返回值；
+        /// 列表和矩形元数据独立，Mat 仅允许读取，不能绕过所有权协议修改或释放。
+        /// </summary>
+        public OutputImage CreateSnapshot()
+        {
+            lock (DependencyGraphLock)
+            lock (_resourceLock)
+            {
+                ThrowIfDisposeRequestedNoLock();
+                OutputImage backing = _snapshotBacking ?? this;
+                var snapshot = new OutputImage
+                {
+                    _srcImg = _srcImg,
+                    _grayImg = _grayImg,
+                    _bitmaps = new List<Mat>(_bitmaps),
+                    Rectangles = Rectangles == null ? new List<Rect>() : new List<Rect>(Rectangles),
+                    DisplayResult = DisplayResult,
+                    _retainedImageBytesEstimate = _retainedImageBytesEstimate,
+                    _snapshotBacking = backing
+                };
+                // 当前对象尚未释放，其已有租约保证 backing 不会回收。
+                // 允许从现有使用权分发快照，但不能从已释放的公开对象重新申请使用权。
+                lock (backing._resourceLock)
+                {
+                    if (backing._ownedResourcesReleased)
+                        throw new ObjectDisposedException(nameof(OutputImage));
+                    backing._activeLeaseCount++;
+                    snapshot._ownedDependencies.Add(new OutputImageLease(backing));
+                }
+                return snapshot;
+            }
+        }
+
         /// <summary>
         /// 原图像
         /// </summary>
@@ -90,6 +127,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 lock (_resourceLock)
                 {
                     ThrowIfDisposeRequestedNoLock();
+                    ThrowIfSnapshotNoLock();
                     _srcImg = value;
                     RefreshRetainedImageBytesEstimateNoLock();
                 }
@@ -111,6 +149,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 lock (_resourceLock)
                 {
                     ThrowIfDisposeRequestedNoLock();
+                    ThrowIfSnapshotNoLock();
                     _grayImg = value;
                     RefreshRetainedImageBytesEstimateNoLock();
                 }
@@ -132,6 +171,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 lock (_resourceLock)
                 {
                     ThrowIfDisposeRequestedNoLock();
+                    ThrowIfSnapshotNoLock();
                     _bitmaps = value ?? new List<Mat>();
                     RefreshRetainedImageBytesEstimateNoLock();
                 }
@@ -369,6 +409,8 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                 if (_disposeRequested)
                     throw new ObjectDisposedException(nameof(OutputImage), "图像输出已经进入释放阶段，不能再登记资源。");
 
+                ThrowIfSnapshotNoLock();
+
                 _ownedImages.Add(image);
                 RefreshRetainedImageBytesEstimateNoLock();
             }
@@ -413,6 +455,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
                     lock (_resourceLock)
                     {
                         ThrowIfDisposeRequestedNoLock();
+                        ThrowIfSnapshotNoLock();
                         _ownedDependencies.Add(dependency);
                         try
                         {
@@ -447,6 +490,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
             lock (_resourceLock)
             {
                 ThrowIfDisposeRequestedNoLock();
+                ThrowIfSnapshotNoLock();
                 if (!_ownedExternalLifetimes.Any(item => ReferenceEquals(item, externalLifetime)))
                     _ownedExternalLifetimes.Add(externalLifetime);
             }
@@ -661,6 +705,7 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
             _ownedImages.Clear();
             _ownedDependencies.Clear();
             _ownedExternalLifetimes.Clear();
+            _snapshotBacking = null;
             _srcImg = null;
             _grayImg = null;
             _bitmaps = new List<Mat>();
@@ -673,6 +718,13 @@ namespace TDJS_Vision.Node._1_Acquisition.ImageSource
         {
             if (_disposeRequested)
                 throw new ObjectDisposedException(nameof(OutputImage), "图像输出已经进入释放阶段。");
+        }
+
+        /// <summary>快照只能传播使用权，不能再接管新像素或修改像素来源。</summary>
+        private void ThrowIfSnapshotNoLock()
+        {
+            if (_snapshotBacking != null)
+                throw new InvalidOperationException("图像快照只允许读取；变换结果请创建新的输出图像。");
         }
 
         /// <summary>根据当前自产图和父级租约刷新保守字节估算；调用方必须持有资源锁。</summary>

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using TDJS_Vision.ResourceManagement;
 
 namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
 {
@@ -441,6 +442,12 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
             // 记录内部运行批次，失败发生在校验或输入注入阶段时不能收集上轮结果。
             int previousInternalRunId = -1;
             bool internalRunRequested = false;
+            // 手动单独运行模块时，工件范围必须包含“内部执行 + 对外结果发布”。
+            // 否则内部流程返回前会关闭作用域，直接输出的共享原图已无法安全转交。
+            WorkpieceExecutionContext ownedContext = null;
+            IDisposable contextScope = null;
+            bool ownsRunSession = false;
+            WorkpieceTerminalState terminalState = WorkpieceTerminalState.Faulted;
 
             if (!Active)
             {
@@ -465,6 +472,18 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
                 await base.CheckTokenCancel(token);
 
                 Process runtimeProcess = GetOrCreateRuntimeProcess(param, showLog);
+                Solution solution = Solution.Instance;
+                if (!solution.CanInheritWorkpieceContext(solution.WorkpieceContextAccessor.Current))
+                {
+                    if (!solution.TryBeginExternalRunSession())
+                        throw new InvalidOperationException("方案正在重置，不能启动组合模块。");
+                    ownsRunSession = true;
+                    string orderDomain = string.IsNullOrWhiteSpace(runtimeProcess.ProductionOrderDomain)
+                        ? $"GROUP:{runtimeProcess.Group}" : runtimeProcess.ProductionOrderDomain;
+                    ownedContext = solution.CreateWorkpieceExecutionContext(
+                        orderDomain, runtimeProcess.FlowRevision, "手动组合模块", token);
+                    contextScope = solution.WorkpieceContextAccessor.Push(ownedContext);
+                }
                 InjectInputValues(runtimeProcess, param);
                 bool internalSucceeded;
                 previousInternalRunId = runtimeProcess.CurrentRunId;
@@ -483,6 +502,7 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
                 int time = SetRunResult(startTime, NodeStatus.Successful);
                 result.RunTime = time;
                 Result = result;
+                terminalState = WorkpieceTerminalState.Succeeded;
 
                 if (showLog)
                 {
@@ -496,6 +516,7 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
             }
             catch (OperationCanceledException)
             {
+                terminalState = WorkpieceTerminalState.Cancelled;
                 LogHelper.AddLog(MsgLevel.Warn, $"节点({ID}.{NodeName})运行取消！", true);
                 Result = BuildResult(param, _runtimeProcess, false, "运行取消");
                 int time = SetRunResult(startTime, NodeStatus.Unexecuted);
@@ -520,6 +541,19 @@ namespace TDJS_Vision.Node._6_LogicTool.CompositeModule
                 if (param.ContinueDownstreamOnFailure)
                     return new NodeReturn(NodeRunFlag.ContinueRun);
                 throw new Exception($"节点({ID}.{NodeName})运行失败，原因：{ex.Message}");
+            }
+            finally
+            {
+                try
+                {
+                    if (ownedContext != null)
+                        await Solution.Instance.CompleteWorkpieceExecutionAsync(ownedContext, terminalState).ConfigureAwait(false);
+                }
+                finally
+                {
+                    contextScope?.Dispose();
+                    if (ownsRunSession) Solution.Instance.EndExternalRunSession();
+                }
             }
         }
 

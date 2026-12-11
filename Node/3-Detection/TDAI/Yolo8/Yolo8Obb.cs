@@ -45,7 +45,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public float NMSThreshold { get; set; }
 
         /// <summary>
-        /// 参数变更时更新本地阈值和隔离worker阈值。
+        /// 更新节点本地阈值；共享worker在每次推理请求中接收该节点阈值。
         /// </summary>
         /// <param name="scoreThreshold">得分阈值。</param>
         /// <param name="nmsThreshold">NMS阈值。</param>
@@ -54,7 +54,6 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
             if (ScoreThreshold == scoreThreshold && NMSThreshold == nmsThreshold)
                 return;
 
-            _isolatedSession?.UpdateThresholds(scoreThreshold, nmsThreshold);
             ScoreThreshold = scoreThreshold;
             NMSThreshold = nmsThreshold;
         }
@@ -118,7 +117,7 @@ namespace TDJS_Vision.Node._3_Detection.TDAI.Yolo8
         public List<ObbResult> Detect(Mat image, int deltaX = 0, int deltaY = 0)
         {
             if (_isolatedSession != null)
-                return _isolatedSession.DetectObb(image, deltaX, deltaY);
+                return _isolatedSession.DetectObb(image, deltaX, deltaY, ScoreThreshold, NMSThreshold);
 
             switch (DeviceType)
             {

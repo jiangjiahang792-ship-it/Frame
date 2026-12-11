@@ -1,3 +1,5 @@
+﻿param([string]$BuildDirectory = 'bin\x64\Debug')
+
 $ErrorActionPreference = 'Stop'
 
 function Assert-True {
@@ -8,11 +10,11 @@ function Assert-True {
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$debugDirectory = Join-Path $projectRoot 'bin\x64\Debug'
+$debugDirectory = Join-Path $projectRoot $BuildDirectory
 $application = Get-Item -LiteralPath (Join-Path $debugDirectory '机器视觉AI检测系统V1.0.exe') -ErrorAction SilentlyContinue
 $source = Get-Item -LiteralPath (Join-Path $projectRoot 'ResourceManagement\WorkpieceExecutionContracts.cs')
-Assert-True ($null -ne $application) '工件执行契约测试需要最新Debug程序。'
-Assert-True ($application.LastWriteTimeUtc -ge $source.LastWriteTimeUtc) 'Debug程序早于工件执行契约源码，请先重新编译。'
+Assert-True ($null -ne $application) '工件执行契约测试需要最新构建程序。'
+Assert-True ($application.LastWriteTimeUtc -ge $source.LastWriteTimeUtc) '构建程序早于工件执行契约源码，请先重新编译。'
 
 [Environment]::CurrentDirectory = $debugDirectory
 $assembly = [Reflection.Assembly]::LoadFrom($application.FullName)
@@ -319,7 +321,7 @@ Assert-True ($sampleIntent.Context.Identity.Equals($identity1)) '信号意图必
 Assert-True ($sampleIntent.NodePath -like '主流程/PLC写入*') '信号意图必须冻结节点路径元数据。'
 
 $whitelist = @([Enum]::GetNames($nodeKindType))
-Assert-True ($whitelist.Count -eq 4) '有序外发白名单只能包含当前确认的四类节点。'
-Assert-True (($whitelist -join ',') -eq 'ComSend,CameraIO,PLCWrite,ModbusWrite') '有序外发白名单类别与设计不一致。'
+Assert-True ($whitelist.Count -eq 5) '有序外发白名单必须包含基线已经支持的五类节点。'
+Assert-True (($whitelist -join ',') -eq 'ComSend,CameraIO,PLCWrite,ModbusWrite,ResultSend') '有序外发白名单类别与设计不一致。'
 
 Write-Host '工件执行契约检查通过：原子意图预约、公开提交入口、结果合并封口、拒绝转故障、空结果与异常转停机、幂等终结和端点租约均符合预期。'
