@@ -178,7 +178,9 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                 {
                     Items = items, IsOk = items.Count > 0 && items.All(item => item.IsOk),
                     Count = first.Count, Area = first.Area, Width = first.Width, Height = first.Height,
-                    DetectionRegions = items.SelectMany(item => item.DetectionRegions ?? new List<ColorRotatedRect>()).ToList()
+                    DetectionRegions = items.SelectMany(item => item.DetectionRegions ?? new List<ColorRotatedRect>()).ToList(),
+                    ForegroundRotatedRects = items.Where(item => item.ForegroundRotatedRect != null)
+                        .Select(item => item.ForegroundRotatedRect).ToList()
                 };
                 try
                 {
@@ -186,6 +188,7 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                     result.ErrorMessage = items.Count == 0 ? "未找到定位目标。" : string.Join("；", items.Where(item => !item.IsOk).Select(item => "目标" + item.TargetIndex + "：" + item.ErrorMessage));
                     if (!result.IsOk) result.Result.Texts.Add(new ColorText(result.ErrorMessage, Color.Red));
                     result.DetectionRegion = result.DetectionRegions.FirstOrDefault();
+                    result.ForegroundRotatedRect = first.ForegroundRotatedRect;
                     using (var merged = new Mat(gray.Rows, gray.Cols, MatType.CV_8UC1, Scalar.All(0)))
                     {
                         foreach (var item in items)
@@ -235,14 +238,20 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                 int count = FilterConnectedRegions(binary, param);
 
                 double area = Cv2.CountNonZero(binary);
-                Rect foregroundBounds = CalculateForegroundBounds(binary);
+                Rect foregroundBounds = CalculateForegroundBounds(binary, out OpenCvSharp.RotatedRect? fittedForeground);
                 Mat outputBinary = binary.Clone();
                 OutputImage outputImage = OutputImage.FromOwnedSingleImage(outputBinary, outputBinary);
                 try
                 {
                     var detectionRegions = regionPolygons.Select(BuildDetectionRegionRect).ToList();
                     ColorRotatedRect detectionRegion = detectionRegions.FirstOrDefault();
-                    AlgorithmResult displayResult = BuildDisplayResult(area, foregroundBounds.Width, foregroundBounds.Height, param, detectionRegion);
+                    ColorRotatedRect foregroundRegion = fittedForeground.HasValue
+                        ? new ColorRotatedRect(
+                            fittedForeground.Value.Center.X, fittedForeground.Value.Center.Y,
+                            fittedForeground.Value.Size.Width, fittedForeground.Value.Size.Height,
+                            fittedForeground.Value.Angle, Color.LimeGreen) { LineWidth = 2.5F }
+                        : null;
+                    AlgorithmResult displayResult = BuildDisplayResult(area, foregroundBounds.Width, foregroundBounds.Height, param, detectionRegion, foregroundRegion);
                     displayResult.Rects.AddRange(detectionRegions.Skip(1));
                     outputImage.DisplayResult = displayResult;
 
@@ -256,6 +265,9 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                         Height = foregroundBounds.Height,
                         DetectionRegion = detectionRegion,
                         DetectionRegions = detectionRegions,
+                        ForegroundRotatedRect = foregroundRegion,
+                        ForegroundRotatedRects = foregroundRegion == null
+                            ? new List<ColorRotatedRect>() : new List<ColorRotatedRect> { foregroundRegion },
                         OutputImage = outputImage,
                         Result = displayResult
                     };
@@ -399,9 +411,11 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
         /// 计算最终二值结果中所有白色区域的整体外接矩形。
         /// </summary>
         /// <param name="binary">已按输出区域模式筛选后的二值图。</param>
-        /// <returns>白色区域外接矩形；没有白色区域时返回空矩形。</returns>
-        private static Rect CalculateForegroundBounds(Mat binary)
+        /// <param name="rotatedBounds">前景轮廓的最小面积旋转矩形；没有前景时为空。</param>
+        /// <returns>白色区域水平外接矩形；没有白色区域时返回空矩形。</returns>
+        private static Rect CalculateForegroundBounds(Mat binary, out OpenCvSharp.RotatedRect? rotatedBounds)
         {
+            rotatedBounds = null;
             using (Mat contourSource = binary.Clone())
             {
                 OpenCvSharp.Point[][] contours;
@@ -414,6 +428,7 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                 int top = int.MaxValue;
                 int right = int.MinValue;
                 int bottom = int.MinValue;
+                var foregroundPoints = new List<OpenCvSharp.Point>();
                 foreach (OpenCvSharp.Point[] contour in contours)
                 {
                     if (contour == null || contour.Length == 0)
@@ -427,11 +442,14 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
                     top = Math.Min(top, bounds.Y);
                     right = Math.Max(right, bounds.X + bounds.Width);
                     bottom = Math.Max(bottom, bounds.Y + bounds.Height);
+                    foregroundPoints.AddRange(contour);
                 }
 
                 if (left == int.MaxValue || top == int.MaxValue || right <= left || bottom <= top)
                     return new Rect(0, 0, 0, 0);
 
+                // 复用同一次轮廓扫描，避免对全分辨率二值图再次逐像素枚举。
+                rotatedBounds = Cv2.MinAreaRect(foregroundPoints);
                 return new Rect(left, top, right - left, bottom - top);
             }
         }
@@ -470,8 +488,9 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
         /// <param name="height">二值结果外接高度。</param>
         /// <param name="param">Blob分析参数。</param>
         /// <param name="detectionRegion">可选检测区域矩形。</param>
+        /// <param name="foregroundRegion">二值前景拟合出的旋转矩形。</param>
         /// <returns>显示叠加结果。</returns>
-        private static AlgorithmResult BuildDisplayResult(double area, double width, double height, NodeParamBlobAnalysis param, ColorRotatedRect detectionRegion)
+        private static AlgorithmResult BuildDisplayResult(double area, double width, double height, NodeParamBlobAnalysis param, ColorRotatedRect detectionRegion, ColorRotatedRect foregroundRegion)
         {
             var result = new AlgorithmResult();
             result.IsAllOk = true;
@@ -484,6 +503,8 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
 
             if (detectionRegion != null)
                 result.Rects.Add(detectionRegion);
+            if (foregroundRegion != null)
+                result.Rects.Add(foregroundRegion);
 
             return result;
         }

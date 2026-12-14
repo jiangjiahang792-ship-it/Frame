@@ -156,7 +156,7 @@ namespace TDJS_Vision.Forms.SolRunParam
         private const int CountItemColumnIndex = 6;
         /// <summary>是否对非厂家权限隐藏列索引。</summary>
         private const int HiddenColumnIndex = 7;
-        /// <summary>补偿值位于倒数第二列。</summary>
+        /// <summary>补偿值列索引。</summary>
         private const int CompensationColumnIndex = 5;
 
         public MyDataGridViewForm()

@@ -752,6 +752,7 @@
     <Compile Include="Node\3-Detection\ColorDiscern\NodeResultColorDiscern.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\ClosingTerminals_encrypted_Parse.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\CeramicBowlParse.cs" />
+    <Compile Include="Node\3-Detection\TDAI\Parse\SolderDefectsParse.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\LineCoreFront_C1_Seg.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\ParseCommon.cs" />
     <Compile Include="Node\3-Detection\TDAI\Parse\RL12angondingParse.cs" />
@@ -2481,6 +2482,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Template\TDAI\半导体晶圆检测项.items">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Template\TDAI\焊锡缺陷顶部检测.items">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Template\TDAI\焊锡缺陷侧面检测.items">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Template\TDAI\半导体晶圆检测模型配置.json">

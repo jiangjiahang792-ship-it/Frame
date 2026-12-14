@@ -204,6 +204,14 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.label66 = new System.Windows.Forms.Label();
             this.label136 = new System.Windows.Forms.Label();
             this.label65 = new System.Windows.Forms.Label();
+            this.canvasLayoutPreview17 = new TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview();
+            this.canvasLayoutPreview18 = new TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview();
+            this.canvasLayoutPreview19 = new TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview();
+            this.canvasLayoutPreview20 = new TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview();
+            this.radioButton17 = new System.Windows.Forms.RadioButton();
+            this.radioButton18 = new System.Windows.Forms.RadioButton();
+            this.radioButton19 = new System.Windows.Forms.RadioButton();
+            this.radioButton20 = new System.Windows.Forms.RadioButton();
             this.tableLayoutPanel17 = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel13.SuspendLayout();
             this.tableLayoutPanel14.SuspendLayout();
@@ -2371,18 +2379,102 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.label65.Name = "label65";
             this.label65.Size = new System.Drawing.Size(44, 30);
             this.label65.TabIndex = 1;
-            // 
+            //
+            // canvasLayoutPreview17
+            //
+            this.canvasLayoutPreview17.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.canvasLayoutPreview17.Location = new System.Drawing.Point(20, 662);
+            this.canvasLayoutPreview17.Margin = new System.Windows.Forms.Padding(20, 4, 20, 4);
+            this.canvasLayoutPreview17.Name = "canvasLayoutPreview17";
+            this.canvasLayoutPreview17.Size = new System.Drawing.Size(200, 104);
+            this.canvasLayoutPreview17.TabIndex = 21;
+            this.canvasLayoutPreview17.WindowCount = 17;
+            //
+            // canvasLayoutPreview18
+            //
+            this.canvasLayoutPreview18.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.canvasLayoutPreview18.Location = new System.Drawing.Point(261, 662);
+            this.canvasLayoutPreview18.Margin = new System.Windows.Forms.Padding(20, 4, 20, 4);
+            this.canvasLayoutPreview18.Name = "canvasLayoutPreview18";
+            this.canvasLayoutPreview18.Size = new System.Drawing.Size(200, 104);
+            this.canvasLayoutPreview18.TabIndex = 22;
+            this.canvasLayoutPreview18.WindowCount = 18;
+            //
+            // canvasLayoutPreview19
+            //
+            this.canvasLayoutPreview19.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.canvasLayoutPreview19.Location = new System.Drawing.Point(502, 662);
+            this.canvasLayoutPreview19.Margin = new System.Windows.Forms.Padding(20, 4, 20, 4);
+            this.canvasLayoutPreview19.Name = "canvasLayoutPreview19";
+            this.canvasLayoutPreview19.Size = new System.Drawing.Size(200, 104);
+            this.canvasLayoutPreview19.TabIndex = 23;
+            this.canvasLayoutPreview19.WindowCount = 19;
+            //
+            // canvasLayoutPreview20
+            //
+            this.canvasLayoutPreview20.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.canvasLayoutPreview20.Location = new System.Drawing.Point(743, 662);
+            this.canvasLayoutPreview20.Margin = new System.Windows.Forms.Padding(20, 4, 20, 4);
+            this.canvasLayoutPreview20.Name = "canvasLayoutPreview20";
+            this.canvasLayoutPreview20.Size = new System.Drawing.Size(200, 104);
+            this.canvasLayoutPreview20.TabIndex = 24;
+            this.canvasLayoutPreview20.WindowCount = 20;
+            //
+            // radioButton17
+            //
+            this.radioButton17.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.radioButton17.AutoSize = true;
+            this.radioButton17.Location = new System.Drawing.Point(83, 773);
+            this.radioButton17.Name = "radioButton17";
+            this.radioButton17.Size = new System.Drawing.Size(74, 19);
+            this.radioButton17.TabIndex = 25;
+            this.radioButton17.Text = "画布17";
+            this.radioButton17.UseVisualStyleBackColor = true;
+            //
+            // radioButton18
+            //
+            this.radioButton18.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.radioButton18.AutoSize = true;
+            this.radioButton18.Location = new System.Drawing.Point(324, 773);
+            this.radioButton18.Name = "radioButton18";
+            this.radioButton18.Size = new System.Drawing.Size(74, 19);
+            this.radioButton18.TabIndex = 26;
+            this.radioButton18.Text = "画布18";
+            this.radioButton18.UseVisualStyleBackColor = true;
+            //
+            // radioButton19
+            //
+            this.radioButton19.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.radioButton19.AutoSize = true;
+            this.radioButton19.Location = new System.Drawing.Point(565, 773);
+            this.radioButton19.Name = "radioButton19";
+            this.radioButton19.Size = new System.Drawing.Size(74, 19);
+            this.radioButton19.TabIndex = 27;
+            this.radioButton19.Text = "画布19";
+            this.radioButton19.UseVisualStyleBackColor = true;
+            //
+            // radioButton20
+            //
+            this.radioButton20.Anchor = System.Windows.Forms.AnchorStyles.None;
+            this.radioButton20.AutoSize = true;
+            this.radioButton20.Location = new System.Drawing.Point(806, 773);
+            this.radioButton20.Name = "radioButton20";
+            this.radioButton20.Size = new System.Drawing.Size(74, 19);
+            this.radioButton20.TabIndex = 28;
+            this.radioButton20.Text = "画布20";
+            this.radioButton20.UseVisualStyleBackColor = true;
+            //
             // tableLayoutPanel17
-            // 
+            //
             this.tableLayoutPanel17.ColumnCount = 4;
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel17.Controls.Add(this.tableLayoutPanel1, 0, 0);
-            this.tableLayoutPanel17.Controls.Add(this.panelCanvasColor, 0, 8);
-            this.tableLayoutPanel17.Controls.Add(this.button1, 1, 8);
-            this.tableLayoutPanel17.Controls.Add(this.button2, 2, 8);
+            this.tableLayoutPanel17.Controls.Add(this.panelCanvasColor, 0, 10);
+            this.tableLayoutPanel17.Controls.Add(this.button1, 1, 10);
+            this.tableLayoutPanel17.Controls.Add(this.button2, 2, 10);
             this.tableLayoutPanel17.Controls.Add(this.radioButton16, 3, 7);
             this.tableLayoutPanel17.Controls.Add(this.tableLayoutPanel2, 1, 0);
             this.tableLayoutPanel17.Controls.Add(this.radioButton15, 2, 7);
@@ -2414,27 +2506,39 @@ namespace TDJS_Vision.Forms.ImageViewer
             this.tableLayoutPanel17.Controls.Add(this.radioButton7, 2, 3);
             this.tableLayoutPanel17.Controls.Add(this.radioButton10, 1, 5);
             this.tableLayoutPanel17.Controls.Add(this.radioButton13, 0, 7);
-            this.tableLayoutPanel17.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel17.Controls.Add(this.canvasLayoutPreview17, 0, 8);
+            this.tableLayoutPanel17.Controls.Add(this.canvasLayoutPreview18, 1, 8);
+            this.tableLayoutPanel17.Controls.Add(this.canvasLayoutPreview19, 2, 8);
+            this.tableLayoutPanel17.Controls.Add(this.canvasLayoutPreview20, 3, 8);
+            this.tableLayoutPanel17.Controls.Add(this.radioButton17, 0, 9);
+            this.tableLayoutPanel17.Controls.Add(this.radioButton18, 1, 9);
+            this.tableLayoutPanel17.Controls.Add(this.radioButton19, 2, 9);
+            this.tableLayoutPanel17.Controls.Add(this.radioButton20, 3, 9);
+            this.tableLayoutPanel17.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
             this.tableLayoutPanel17.Location = new System.Drawing.Point(2, 32);
             this.tableLayoutPanel17.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.tableLayoutPanel17.Name = "tableLayoutPanel17";
-            this.tableLayoutPanel17.RowCount = 9;
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 17F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 17F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 17F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 17F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 6F));
-            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 8F));
-            this.tableLayoutPanel17.Size = new System.Drawing.Size(963, 813);
+            this.tableLayoutPanel17.RowCount = 11;
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 4F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 4F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 4F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 4F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 14F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 4F));
+            this.tableLayoutPanel17.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 10F));
+            this.tableLayoutPanel17.Size = new System.Drawing.Size(963, 1013);
             this.tableLayoutPanel17.TabIndex = 1;
             // 
             // CanvasSet
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(967, 847);
             this.Controls.Add(this.tableLayoutPanel17);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
@@ -2665,6 +2769,22 @@ namespace TDJS_Vision.Forms.ImageViewer
         private System.Windows.Forms.Label label137;
         private System.Windows.Forms.Label label136;
         private System.Windows.Forms.Label label50;
+        /// <summary>17 个图像窗口的设计器可见布局预览。</summary>
+        private TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview canvasLayoutPreview17;
+        /// <summary>18 个图像窗口的设计器可见布局预览。</summary>
+        private TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview canvasLayoutPreview18;
+        /// <summary>19 个图像窗口的设计器可见布局预览。</summary>
+        private TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview canvasLayoutPreview19;
+        /// <summary>20 个图像窗口的设计器可见布局预览。</summary>
+        private TDJS_Vision.Forms.ImageViewer.CanvasLayoutPreview canvasLayoutPreview20;
+        /// <summary>选择 17 个图像窗口。</summary>
+        private System.Windows.Forms.RadioButton radioButton17;
+        /// <summary>选择 18 个图像窗口。</summary>
+        private System.Windows.Forms.RadioButton radioButton18;
+        /// <summary>选择 19 个图像窗口。</summary>
+        private System.Windows.Forms.RadioButton radioButton19;
+        /// <summary>选择 20 个图像窗口。</summary>
+        private System.Windows.Forms.RadioButton radioButton20;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel17;
     }
 }

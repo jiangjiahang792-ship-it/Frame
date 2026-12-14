@@ -1366,5 +1366,14 @@
   "位置基准或订阅已改变，请重新运行位置修正。": "The position baseline or subscription has changed. Please run position correction again.",
   "当前没有有效定位目标。": "No valid positioning targets were found.",
   "位置修正基准创建成功。新增模板与任意一个已标定模板在同一工件上共同匹配后会自动补算基准，请保存方案并检查检测区域。": "Position baseline created. New templates are calibrated automatically when they match the same workpiece together with any calibrated template. Please save the solution and check the inspection regions.",
-  "当前模板尚无位置基准，请让它与任意一个已标定模板在同一工件上共同匹配一次以自动补算；无法共同匹配时，请重新创建位置基准并检查检测区域。": "This template has no position baseline. Match it on the same workpiece together with any calibrated template once to calibrate automatically. If this is not possible, recreate the baseline and check the inspection regions."
+  "当前模板尚无位置基准，请让它与任意一个已标定模板在同一工件上共同匹配一次以自动补算；无法共同匹配时，请重新创建位置基准并检查检测区域。": "This template has no position baseline. Match it on the same workpiece together with any calibrated template once to calibrate automatically. If this is not possible, recreate the baseline and check the inspection regions.",
+  "焊盘": "Pad",
+  "焊锡缺陷顶部": "Solder defects - top",
+  "焊锡缺陷侧面": "Solder defects - side",
+  "线": "Wire",
+  "焊锡": "Solder",
+  "锡尖": "Solder spike",
+  "连锡": "Solder bridge",
+  "线头": "Wire head",
+  "{0}({1})：数量{2}，{3}": "{0} ({1}): count {2}, {3}"
 }

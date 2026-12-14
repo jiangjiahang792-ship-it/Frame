@@ -108,6 +108,18 @@ namespace TDJS_Vision
         /// </summary>
         private static readonly Dictionary<string, string> KeyToChineseName = CreateKeyToChineseName();
 
+        /// <summary>焊锡模型标签对应的中文显示资源键；英文标签继续用于配置和下游订阅。</summary>
+        private static readonly Dictionary<string, string> SolderLabelDisplayKeys =
+            new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                { "pad", "焊盘" },
+                { "line", "线" },
+                { "solder", "焊锡" },
+                { "solder_spike", "锡尖" },
+                { "solder_bridge", "连锡" },
+                { "wire_head", "线头" }
+            };
+
         /// <summary>
         /// 构建内部键到中文检测项名称的索引。
         /// </summary>
@@ -151,6 +163,9 @@ namespace TDJS_Vision
             if (string.IsNullOrWhiteSpace(normalizedName))
                 return normalizedName;
 
+            if (SolderLabelDisplayKeys.TryGetValue(normalizedName, out string displayKey))
+                return LanguageManager.T(displayKey);
+
             string translatedName = LanguageManager.T(normalizedName);
             if (!string.Equals(translatedName, normalizedName, System.StringComparison.Ordinal))
                 return translatedName;
@@ -161,6 +176,7 @@ namespace TDJS_Vision
                 ? chineseName
                 : normalizedName;
         }
+
 
         public static void NormalizeItems(IEnumerable<DetectItemInfo> items)
         {

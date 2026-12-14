@@ -298,7 +298,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
             "亿方舟注塑后模型",
             "亿方舟多端子九类模型",
             "半导体晶圆检测模型",
-            "陶瓷碗缺陷模型"});
+            "陶瓷碗缺陷模型",
+            "焊锡缺陷顶部",
+            "焊锡缺陷侧面"});
             this.comboBoxModelName.Location = new System.Drawing.Point(138, 331);
             this.comboBoxModelName.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.comboBoxModelName.Name = "comboBoxModelName";

@@ -80,6 +80,16 @@ namespace TDJS_Vision.Node._4_Measurement.BlobAnalysis
         [DisplayName("检测区域")]
         public ColorRotatedRect DetectionRegion { get; set; }
 
+        /// <summary>二值前景的最小面积外接旋转矩形；没有前景时为空，与搜索ROI独立。</summary>
+        [SubscriptionOutput(SubscriptionDataCategory.Rectangle)]
+        [DisplayName("二值前景旋转矩形")]
+        public ColorRotatedRect ForegroundRotatedRect { get; set; }
+
+        /// <summary>按目标顺序汇总的二值前景旋转矩形，便于多目标下游订阅。</summary>
+        [SubscriptionOutput(SubscriptionDataCategory.Rectangle, Visibility = SubscriptionOutputVisibility.Advanced)]
+        [DisplayName("二值前景旋转矩形列表")]
+        public List<ColorRotatedRect> ForegroundRotatedRects { get; set; } = new List<ColorRotatedRect>();
+
         /// <summary>全部位置修正后的检测区域；原单区域输出保留第一个区域以兼容旧订阅。</summary>
         [SubscriptionOutput(SubscriptionDataCategory.Rectangle, Visibility = SubscriptionOutputVisibility.Advanced)]
         [DisplayName("检测区域列表")]

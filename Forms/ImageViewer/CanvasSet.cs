@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -42,6 +43,10 @@ namespace TDJS_Vision.Forms.ImageViewer
                             label.MouseClick += Label_MouseClick;
                         }
                     }
+                }
+                else if (control is CanvasLayoutPreview layoutPreview)
+                {
+                    layoutPreview.MouseClick += CanvasLayoutPreview_MouseClick;
                 }
             }
             LanguageManager.LanguageChanged += LanguageManager_LanguageChanged;
@@ -106,6 +111,26 @@ namespace TDJS_Vision.Forms.ImageViewer
         {
             TableLayoutPanel tableLayoutPanel = (TableLayoutPanel)sender;
             int selected = int.Parse(tableLayoutPanel.Name.Remove(0, 16));
+            SelectWindowCount(selected);
+        }
+
+        /// <summary>
+        /// 点击 17～20 的自绘布局预览时，选中与预览数量匹配的单选项。
+        /// </summary>
+        /// <param name="sender">被点击的布局预览控件。</param>
+        /// <param name="e">鼠标点击参数。</param>
+        private void CanvasLayoutPreview_MouseClick(object sender, MouseEventArgs e)
+        {
+            CanvasLayoutPreview layoutPreview = (CanvasLayoutPreview)sender;
+            SelectWindowCount(layoutPreview.WindowCount);
+        }
+
+        /// <summary>
+        /// 选中指定窗口数量对应的单选按钮，统一处理旧预览和新增预览的点击行为。
+        /// </summary>
+        /// <param name="selected">需要选中的窗口数量。</param>
+        private void SelectWindowCount(int selected)
+        {
             foreach (var control in tableLayoutPanel17.Controls)
             {
                 if (control is RadioButton radioButton)
@@ -122,16 +147,7 @@ namespace TDJS_Vision.Forms.ImageViewer
         {
             Label label = (Label)sender;
             int selected = int.Parse(label.Parent.Name.Remove(0, 16));
-            foreach (var control in tableLayoutPanel17.Controls)
-            {
-                if (control is RadioButton radioButton)
-                {
-                    if (radioButton.Name == $"radioButton{selected}")
-                    {
-                        radioButton.Checked = true;
-                    }
-                }
-            }
+            SelectWindowCount(selected);
         }
 
         /// <summary>
@@ -214,6 +230,95 @@ namespace TDJS_Vision.Forms.ImageViewer
                     {
                         radioButton.Checked = true;
                     }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 17～20 个图像窗口的轻量布局预览控件，避免为每个预览创建大量标签控件。
+    /// </summary>
+    [DesignerCategory("Code")]
+    public sealed class CanvasLayoutPreview : Control
+    {
+        /// <summary>预览固定列数，与 17～20 个窗口的运行时布局保持一致。</summary>
+        private const int PreviewColumnCount = 5;
+
+        /// <summary>预览固定最大行数。</summary>
+        private const int PreviewRowCount = 4;
+
+        /// <summary>当前预览中需要填充的窗口数量。</summary>
+        private int _windowCount = 17;
+
+        /// <summary>
+        /// 创建双缓冲布局预览控件，降低窗体缩放和重绘时的闪烁。
+        /// </summary>
+        public CanvasLayoutPreview()
+        {
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw |
+                ControlStyles.UserPaint,
+                true);
+            BackColor = SystemColors.Control;
+            Cursor = Cursors.Hand;
+        }
+
+        /// <summary>
+        /// 预览的图像窗口数量，允许 17～20。
+        /// </summary>
+        [DefaultValue(17)]
+        public int WindowCount
+        {
+            get => _windowCount;
+            set
+            {
+                int normalizedValue = Math.Max(17, Math.Min(FrmImageViewer.MaxImageWindowCount, value));
+                if (_windowCount == normalizedValue)
+                    return;
+
+                _windowCount = normalizedValue;
+                Invalidate();
+            }
+        }
+
+        /// <summary>
+        /// 绘制五列四行预览；超出窗口数量的末尾单元格使用浅色标识为空位。
+        /// </summary>
+        /// <param name="e">绘图事件参数。</param>
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (ClientSize.Width <= 1 || ClientSize.Height <= 1)
+                return;
+
+            const int gap = 2;
+            float cellWidth =
+                (ClientSize.Width - gap * (PreviewColumnCount - 1)) / (float)PreviewColumnCount;
+            float cellHeight =
+                (ClientSize.Height - gap * (PreviewRowCount - 1)) / (float)PreviewRowCount;
+
+            using (SolidBrush activeBrush = new SolidBrush(SystemColors.ControlDark))
+            using (SolidBrush emptyBrush = new SolidBrush(SystemColors.ControlLightLight))
+            using (Pen borderPen = new Pen(SystemColors.ControlDarkDark))
+            {
+                for (int cellIndex = 0; cellIndex < PreviewColumnCount * PreviewRowCount; cellIndex++)
+                {
+                    int columnIndex = cellIndex % PreviewColumnCount;
+                    int rowIndex = cellIndex / PreviewColumnCount;
+                    RectangleF cellBounds = new RectangleF(
+                        columnIndex * (cellWidth + gap),
+                        rowIndex * (cellHeight + gap),
+                        cellWidth,
+                        cellHeight);
+                    e.Graphics.FillRectangle(cellIndex < WindowCount ? activeBrush : emptyBrush, cellBounds);
+                    e.Graphics.DrawRectangle(
+                        borderPen,
+                        cellBounds.X,
+                        cellBounds.Y,
+                        Math.Max(0F, cellBounds.Width - 1F),
+                        Math.Max(0F, cellBounds.Height - 1F));
                 }
             }
         }

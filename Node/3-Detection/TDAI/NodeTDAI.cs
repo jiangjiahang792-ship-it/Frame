@@ -306,6 +306,12 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                         case ModelName.陶瓷碗缺陷模型:
                                             CeramicBowlParse.Parse(det_results, param, Process, ref res);
                                             break;
+                                        case ModelName.焊锡缺陷顶部:
+                                            SolderDefectsParse.ParseTop(det_results, param, ref res);
+                                            break;
+                                        case ModelName.焊锡缺陷侧面:
+                                            SolderDefectsParse.ParseSide(det_results, param, ref res);
+                                            break;
                                         default:
                                             throw new Exception("不存在的模型名称！");
                                     }
@@ -362,6 +368,9 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                                             break;
                                         case ModelName.半导体晶圆检测模型:
                                             SemiconductorWaferParse.Parse(obb_results, param, Process, ref res);
+                                            break;
+                                        case ModelName.焊锡缺陷侧面:
+                                            SolderDefectsParse.ParseSide(obb_results, param, ref res);
                                             break;
                                         default:
                                             throw new Exception("不存在的模型名称！");

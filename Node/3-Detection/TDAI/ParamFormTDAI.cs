@@ -477,6 +477,12 @@ namespace TDJS_Vision.Node._3_Detection.TDAI
                     case "陶瓷碗缺陷模型":
                         nodeParamTDAI.ModelName = ModelName.陶瓷碗缺陷模型;
                         break;
+                    case "焊锡缺陷顶部":
+                        nodeParamTDAI.ModelName = ModelName.焊锡缺陷顶部;
+                        break;
+                    case "焊锡缺陷侧面":
+                        nodeParamTDAI.ModelName = ModelName.焊锡缺陷侧面;
+                        break;
                     case "超声波焊接侧面三类模型":
                         nodeParamTDAI.ModelName = ModelName.超声波焊接侧面三类模型;
                         break;

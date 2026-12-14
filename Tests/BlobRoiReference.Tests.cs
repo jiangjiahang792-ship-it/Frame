@@ -147,7 +147,10 @@ internal static class BlobRoiReferenceTests
                 BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { gray, param, corrections });
             try
             {
-                if (result.Area != area || result.DetectionRegions.Count != regionCount || result.Result.Rects.Count != regionCount)
+                if (result.Area != area || result.DetectionRegions.Count != regionCount ||
+                    result.Result.Rects.Count != regionCount + result.ForegroundRotatedRects.Count ||
+                    result.DetectionRegions.Exists(region => !result.Result.Rects.Contains(region)) ||
+                    result.ForegroundRotatedRects.Exists(region => !result.Result.Rects.Contains(region)))
                     throw new Exception("多区域并集面积或显示错误：" + result.Area + " " + (result.Items.Count > 0 ? result.Items[0].ErrorMessage : "无目标"));
                 using (var form = new NodeParamFormBlobAnalysis())
                 {

@@ -1,0 +1,7 @@
+[
+  { "Name": "pad", "MinValue": "0", "MaxValue": "0", "Enable": true, "IsCountItem": true, "CurValue": "0" },
+  { "Name": "line", "MinValue": "0", "MaxValue": "0", "Enable": true, "IsCountItem": true, "CurValue": "0" },
+  { "Name": "solder", "MinValue": "0", "MaxValue": "0", "Enable": true, "IsCountItem": true, "CurValue": "0" },
+  { "Name": "solder_spike", "MinValue": "0", "MaxValue": "0", "Enable": true, "IsCountItem": true, "CurValue": "0" },
+  { "Name": "solder_bridge", "MinValue": "0", "MaxValue": "0", "Enable": true, "IsCountItem": true, "CurValue": "0" }
+]

@@ -14,6 +14,11 @@ namespace TDJS_Vision.Forms.ImageViewer
     public partial class FrmImageViewer : DockContent
     {
         /// <summary>
+        /// 框架支持的普通图像窗口上限；布局设置、窗口预创建和数量校验统一使用此值。
+        /// </summary>
+        public const int MaxImageWindowCount = 20;
+
+        /// <summary>
         /// 所有的图像窗口
         /// </summary>
         private static List<FrmSingleImage> _frmSingleImages = new List<FrmSingleImage>();
@@ -294,7 +299,7 @@ namespace TDJS_Vision.Forms.ImageViewer
         /// </summary>
         private void InitWindows()
         {
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < MaxImageWindowCount; i++)
             {
                 FrmSingleImage imageWin = new FrmSingleImage(FrmSingleImage.GetWindowKey(i + 1));
                 _frmSingleImages.Add(imageWin);
@@ -363,6 +368,14 @@ namespace TDJS_Vision.Forms.ImageViewer
         /// <param name="num">窗口数</param>
         public void SetWindowNum(int num)
         {
+            if (num < 1 || num > MaxImageWindowCount)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(num),
+                    num,
+                    $"图像窗口数量必须在 1 到 {MaxImageWindowCount} 之间。");
+            }
+
             // 用户主动重排时以本次布局为准，之后首次显示不再覆盖为旧文件。
             layoutInitialized = true;
             foreach (var win in _frmSingleImages)
@@ -711,6 +724,48 @@ namespace TDJS_Vision.Forms.ImageViewer
                 _frmSingleImages[13].Show(_frmSingleImages[9].Pane, DockAlignment.Bottom, 0.5);
                 _frmSingleImages[14].Show(_frmSingleImages[10].Pane, DockAlignment.Bottom, 0.5);
                 _frmSingleImages[15].Show(_frmSingleImages[11].Pane, DockAlignment.Bottom, 0.5);
+            }
+
+            if (num >= 17)
+            {
+                ArrangeFiveColumnGrid(num);
+            }
+        }
+
+        /// <summary>
+        /// 将 17～20 个窗口按五列、最多四行排列；按行编号，保证窗口 1～5 位于第一行。
+        /// </summary>
+        /// <param name="windowCount">需要显示的窗口数量，取值范围为 17～20。</param>
+        private void ArrangeFiveColumnGrid(int windowCount)
+        {
+            const int columnCount = 5;
+
+            // 先按剩余区域比例逐列切分，0.8、0.75、2/3、0.5 会得到五个等宽列。
+            FrmSingleImage horizontalAnchor = _frmSingleImages[0];
+            horizontalAnchor.Show(dockPanel1, DockState.Document);
+            for (int columnIndex = 1; columnIndex < columnCount; columnIndex++)
+            {
+                double remainingProportion =
+                    (double)(columnCount - columnIndex) / (columnCount - columnIndex + 1);
+                FrmSingleImage nextColumn = _frmSingleImages[columnIndex];
+                nextColumn.Show(horizontalAnchor.Pane, DockAlignment.Right, remainingProportion);
+                horizontalAnchor = nextColumn;
+            }
+
+            // 每列独立纵向等分；17～19 个窗口时仅末行右侧留空，不创建无效占位窗体。
+            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++)
+            {
+                int windowsInColumn = ((windowCount - 1 - columnIndex) / columnCount) + 1;
+                FrmSingleImage verticalAnchor = _frmSingleImages[columnIndex];
+                for (int rowIndex = 1; rowIndex < windowsInColumn; rowIndex++)
+                {
+                    int remainingRows = windowsInColumn - rowIndex;
+                    double remainingProportion = (double)remainingRows / (remainingRows + 1);
+                    int windowIndex = rowIndex * columnCount + columnIndex;
+                    FrmSingleImage nextRow = _frmSingleImages[windowIndex];
+                    nextRow.Show(verticalAnchor.Pane, DockAlignment.Bottom, remainingProportion);
+                    verticalAnchor = nextRow;
+                }
             }
         }
 
